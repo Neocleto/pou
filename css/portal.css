@@ -1,5 +1,5 @@
 @import url("pie-institucional.css?v=pou-v6-20261113");
-@import url("iconos-portal.css?v=encuestas-contorno");
+@import url("iconos-portal.css?v=buzon-original");
 /* ============================================================================
    PORTAL MUNICIPAL · única hoja de estructura y diseño público
    Consumidores: municipio_template.php y documentos_template.php.
@@ -1264,6 +1264,12 @@ body.portal-page {
 }
 .portal-page .portal-mailbox__intro { position: relative; min-width: 0; }
 .portal-page .portal-mailbox__intro .portal-section__heading { margin-bottom: 12px; }
+/* El antetítulo del buzón conserva las medidas del diseño original. */
+.portal-page .portal-mailbox .section-kicker {
+    font-size: .7rem;
+    line-height: inherit;
+    letter-spacing: .09em;
+}
 .portal-page .portal-mailbox__intro > .portal-rich-text { margin-left: 78px; }
 .portal-page .portal-mailbox__form {
     position: relative;

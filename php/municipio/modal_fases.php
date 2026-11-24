@@ -17,7 +17,7 @@
                         <div>
                             <h6><span class="visually-hidden">FASE 1. </span>PARTICIPACIÓN CIUDADANA</h6>
                             <p>Esta fase inicia el proceso de elaboración del POU, incluyendo los objetivos, plazos, actores implicados y formas de participación. Se define la metodología de trabajo interdisciplinar entre los técnicos redactores, los responsables políticos y los ciudadanos.</p>
-                            <p>Además, se plantea un plan específico de participación pública que recoge acciones como encuestas, reuniones vecinales, buzones de sugerencias, sesiones informativas, herramientas digitales y mecanismos de retroalimentación continua.</p>
+                            <p>Además, se plantea un plan específico de participación pública que recoge acciones como encuestas, reuniones vecinales, sesiones informativas, herramientas digitales y mecanismos de retroalimentación continua.</p>
                         </div>
                     </article>
 

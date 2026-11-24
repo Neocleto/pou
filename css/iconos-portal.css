@@ -19,7 +19,6 @@
 .bi.bi-pou-manos { --pou-icono-original: url("../images/iconos/participacion.png?v=pou-iconos-20261112-2"); }
 .bi.bi-pou-documentos { --pou-icono-original: url("../images/iconos/documentos.png?v=pou-iconos-20261112-2"); }
 .bi.bi-pou-noticias { --pou-icono-original: url("../images/iconos/noticias.png?v=pou-iconos-20261112-2"); }
-.bi.bi-pou-buzon { --pou-icono-original: url("../images/iconos/original-buzon.svg"); }
 .bi.bi-pou-fases { --pou-icono-original: url("../images/iconos/fases-guia.svg"); }
 
 /* El dibujo tiene fondo transparente y toma el color del icono del portal. */
@@ -35,3 +34,5 @@
 }
 .bi.bi-pou-encuesta-infantil { --icono-encuesta: url("../images/iconos/encuesta-infantil-contorno.svg"); }
 .bi.bi-pou-encuesta-participacion { --icono-encuesta: url("../images/iconos/encuesta-participacion-contorno.svg"); }
+
+.bi.bi-pou-buzon { --pou-icono-original: url("../images/iconos/original-buzon.svg"); }
