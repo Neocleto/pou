@@ -634,8 +634,7 @@ body.portal-page {
     position: relative;
     z-index: 1;
     display: grid;
-    /* Reserva el ancho original de las tres tarjetas de documentos. */
-    grid-template-columns: minmax(0, 1fr) minmax(840px, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 28px;
     align-items: center;
 }
@@ -693,21 +692,21 @@ body.portal-page {
     font-weight: 700;
 }
 
-/* Las encuestas se amplían por título, aunque tengan un icono personalizado. */
+/* Dos columnas alineadas y filas de igual altura para documentos y encuestas. */
 .portal-page .portal-participation .participation-resources {
-    container-type: inline-size;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    justify-self: center;
     gap: 12px;
     min-width: 0;
-    margin: 0;
+    width: 100%;
+    max-width: 728px;
 }
 
 .portal-page .portal-participation .participation-resource-card {
     --resource-color: var(--section-color);
-    --resource-icon-size: 38px;
-    flex: 0 0 min(270px, calc((100% - 24px) / 3));
+    --resource-icon-size: 34px;
     display: grid;
     grid-template-columns: var(--resource-icon-size) minmax(0, 1fr);
     grid-template-rows: minmax(var(--resource-icon-size), auto) auto;
@@ -721,31 +720,6 @@ body.portal-page {
     background: var(--resource-color);
     border: 1px solid var(--resource-color);
     border-radius: 14px;
-}
-
-/* Conserva las dimensiones originales de las tarjetas y los iconos de documentos. */
-.portal-page .portal-participation .participation-resource-card:not([data-resource-survey="1"]) {
-    grid-template-rows: minmax(45px, auto) auto;
-    column-gap: clamp(9px, .72vw, 14px);
-    row-gap: 7px;
-    min-height: 114px;
-    padding: 12px;
-}
-
-.portal-page .portal-participation .participation-resource-card[data-resource-survey="1"] {
-    --resource-icon-size: 34px;
-    flex-basis: min(358px, calc((100% - 12px) / 2));
-}
-
-.portal-page .portal-participation .participation-resource-card[data-resource-survey="1"] .participation-resource-card__content > strong {
-    letter-spacing: -.02em;
-}
-
-/* Cuando falta espacio, las encuestas pasan a otra fila sin alargarse. */
-@container (width < 728px) {
-    .portal-page .portal-participation .participation-resource-card[data-resource-survey="1"] {
-        flex-basis: min(100%, 358px);
-    }
 }
 
 .portal-page .portal-participation .participation-resource-card[data-resource-pending="1"] {
@@ -772,11 +746,6 @@ body.portal-page {
     font-size: 1.35rem;
 }
 
-.portal-page .portal-participation .participation-resource-card:not([data-resource-survey="1"]) .participation-resource-card__icon {
-    border-radius: 13px;
-    font-size: clamp(1.2rem, 1.14vw, 1.48rem);
-}
-
 .portal-page .participation-resource-card__icon :is(.bi-pou-encuesta-infantil, .bi-pou-encuesta-participacion) {
     display: block;
     font-size: 22px;
@@ -786,11 +755,6 @@ body.portal-page {
 .portal-page .portal-participation .participation-resource-card[data-resource-pending="1"] .participation-resource-card__icon {
     color: var(--resource-color);
     background: color-mix(in srgb, var(--resource-color) 12%, transparent);
-}
-
-/* El texto de los tres documentos mantiene la proporción de la referencia. */
-.portal-page .portal-participation .participation-resource-card:not([data-resource-survey="1"]) .participation-resource-card__content > strong {
-    font-size: .98rem;
 }
 
 /* El contenido usa la cuadrícula del artículo: el título queda junto al icono. */
@@ -911,20 +875,12 @@ body.portal-page {
         gap: 22px;
     }
 
-    .portal-page .portal-participation .participation-resources {
-        margin: 0;
-    }
-
     .portal-page .portal-participation .participation-intro {
         max-width: 84ch;
     }
 }
 
 @media (max-width: 840px) {
-    .portal-page .portal-participation .participation-resource-card:not([data-resource-survey="1"]) {
-        flex-basis: calc((100% - 12px) / 2);
-    }
-
     .portal-page .portal-participation .participation-intro {
         margin-left: 0;
         max-width: none;
@@ -946,51 +902,11 @@ body.portal-page {
         gap: 14px;
         margin-bottom: 18px;
     }
-
-
-
     .portal-page .portal-participation .participation-resources {
+        grid-template-columns: minmax(0, 1fr);
+        max-width: 358px;
         gap: 11px;
     }
-
-    .portal-page .portal-participation .participation-resource-card,
-    .portal-page .portal-participation .participation-resource-card[data-resource-survey="1"] {
-        flex-basis: min(100%, 358px);
-    }
-
-    .portal-page .portal-participation .participation-resource-card:not([data-resource-survey="1"]) {
-        --resource-icon-size: 44px;
-        flex-basis: 100%;
-        min-height: 100px;
-    }
-
-    .portal-page .portal-participation .participation-resource-card:not([data-resource-survey="1"]) .participation-resource-card__icon {
-        font-size: 1.2rem;
-    }
-
-    .portal-page .portal-participation .participation-resource-card__content > strong {
-        font-size: .92rem;
-    }
-
-    /* En móvil el título de la encuesta aprovecha también el ancho del icono. */
-    .portal-page .portal-participation .participation-resource-card[data-resource-survey="1"] .participation-resource-card__content > strong {
-        grid-column: 1 / -1;
-        font-size: .86rem;
-    }
-
-    .portal-page .portal-participation .participation-resource-card[data-resource-survey="1"] .participation-resource-card__icon {
-        grid-row: 2;
-    }
-
-    /* Con dos botones, el icono queda junto al título para dejar libre su fila. */
-    .portal-page .portal-participation .participation-resource-card[data-resource-survey="1"]:has(.participation-resource-card__icon):has(.participation-resource-card__actions > :nth-child(2)) .participation-resource-card__content > strong {
-        grid-column: 2;
-    }
-
-    .portal-page .portal-participation .participation-resource-card[data-resource-survey="1"]:has(.participation-resource-card__actions > :nth-child(2)) .participation-resource-card__icon {
-        grid-row: 1;
-    }
-
 }
 
 /* 9. Documentación: cuatro botones y una modal, con una única zona de scroll. */
@@ -1264,12 +1180,6 @@ body.portal-page {
 }
 .portal-page .portal-mailbox__intro { position: relative; min-width: 0; }
 .portal-page .portal-mailbox__intro .portal-section__heading { margin-bottom: 12px; }
-/* El antetítulo del buzón conserva las medidas del diseño original. */
-.portal-page .portal-mailbox .section-kicker {
-    font-size: .7rem;
-    line-height: inherit;
-    letter-spacing: .09em;
-}
 .portal-page .portal-mailbox__intro > .portal-rich-text { margin-left: 78px; }
 .portal-page .portal-mailbox__form {
     position: relative;

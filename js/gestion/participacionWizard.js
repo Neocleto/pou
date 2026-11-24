@@ -9,8 +9,6 @@ let siguienteBotonBorrador = 0;
 let participacionUIBound = false;     // evita enganchar listeners múltiples
 let offcanvasCloseBound = false;      // evita enganchar listeners múltiples (delegación)
 
-const MAX_BOTONES_GESTION = 5;   // máximo 5 botones
-
 // =======================
 // LOCK / UNLOCK WIZARD UI
 // =======================
@@ -557,7 +555,7 @@ function renderizarBotonesParticipacion() {
   }
   const vistaPlantilla = borradorBotonesParticipacion !== null;
   const botones = borradorBotonesParticipacion ?? botonesParticipacionCargados ?? [];
-  const maximo = botones.length >= MAX_BOTONES_GESTION;
+  const maximo = botones.length >= Number(wrapper.dataset.maximoBotones);
   const mostrarLista = !cargando && botones.length > 0;
 
   document.getElementById("btnNuevoBotonParticipacion").disabled = cargando || errorCarga || maximo;

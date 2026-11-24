@@ -494,12 +494,9 @@ foreach ($botonesParticipacion as $boton) {
                                     $urlPdf = $boton['url_documento'] ?? '';
                                     $formularioPendiente = !empty($boton['formulario_pendiente']);
                                     $tarjetaPendiente = !$muestraFormulario && $urlPdf === '' && ($pendiente || $formularioPendiente);
-                                    // El título identifica la encuesta aunque el municipio cambie su icono.
-                                    $esEncuesta = preg_match('/^\s*encuesta\b/iu', $boton['texto_boton'] ?? '');
                                     ?>
                                     <article
                                         class="participation-resource-card"
-                                        data-resource-survey="<?= $esEncuesta ? '1' : '0' ?>"
                                         data-resource-pending="<?= $tarjetaPendiente ? '1' : '0' ?>"
                                         data-participation-button-id="<?= (int)($boton['id'] ?? 0) ?>"
                                         data-resource-visible="<?= !empty($boton['_visible']) ? '1' : '0' ?>"

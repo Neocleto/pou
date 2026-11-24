@@ -20,7 +20,6 @@ function obtenerBotonesPlantillaParticipacion(): array
     return [
         ['titulo' => 'Tríptico Informativo', 'icono' => 'book', 'color' => $corporativo, 'archivo' => ''],
         ['titulo' => 'Guía de Participación', 'icono' => 'person-check', 'color' => $corporativo, 'archivo' => 'docs/comun/guia_participacion.pdf'],
-        ['titulo' => 'Plan de Participación', 'icono' => 'bezier2', 'color' => $corporativo, 'archivo' => 'docs/comun/plan_participacion.pdf'],
         ['titulo' => 'Encuesta Infantil de Participación', 'icono' => 'encuesta-infantil', 'color' => $naranja, 'archivo' => ''],
         ['titulo' => 'Encuesta de Participación', 'icono' => 'encuesta-participacion', 'color' => $naranja, 'archivo' => ''],
     ];

@@ -63,7 +63,7 @@ usort($iconosParticipacion, function ($a, $b) { return strcasecmp($a[1], $b[1]);
         <i class="bi bi-hand-index-thumb text-primary fs-5"></i>
         <div>
           <div class="fw-bold text-primary">Botones de Participación</div>
-          <div class="text-muted small">La plantilla añade cinco botones si el municipio todavía no tiene ninguno. Sube los documentos pendientes antes de publicar.</div>
+          <div class="text-muted small">La plantilla añade cuatro botones si el municipio todavía no tiene ninguno. Sube los documentos pendientes antes de publicar.</div>
         </div>
       </div>
 
@@ -73,7 +73,7 @@ usort($iconosParticipacion, function ($a, $b) { return strcasecmp($a[1], $b[1]);
     </div>
 
     <div id="mensajeMaximoBotones" class="alert alert-warning d-none mb-3" role="alert">
-      Has alcanzado el máximo de <strong>5 botones</strong>. Elimina uno para poder crear otro.
+      Has alcanzado el máximo de <strong><?= count($botonesVistaPlantilla) ?> botones</strong>. Elimina uno para poder crear otro.
     </div>
 
     <div id="estadoVacioBotones" class="text-center text-muted py-4 d-none">
@@ -91,6 +91,7 @@ usort($iconosParticipacion, function ($a, $b) { return strcasecmp($a[1], $b[1]);
     </p>
 
     <div id="listaBotonesParticipacionWrapper" class="d-none"
+         data-maximo-botones="<?= count($botonesVistaPlantilla) ?>"
          data-botones-plantilla="<?= htmlspecialchars(json_encode($botonesVistaPlantilla), ENT_QUOTES, 'UTF-8') ?>"></div>
 
     <div id="spinnerListaBotones" class="text-center py-3 d-none">

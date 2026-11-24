@@ -323,7 +323,6 @@ function actualizarBotonesParticipacionVistaPrevia(documento) {
         const visible = boton.documento_pendiente || boton.visible !== false;
         elemento.style.display = visible ? '' : 'none';
         elemento.dataset.resourceVisible = visible ? '1' : '0';
-        elemento.dataset.resourceSurvey = /^\s*encuesta\b/i.test(boton.texto_boton || '') ? '1' : '0';
 
         const texto = elemento.querySelector('[data-participation-button-text]');
         let contenedorIcono = elemento.querySelector('.participation-resource-card__icon');

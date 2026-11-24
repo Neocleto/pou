@@ -96,8 +96,9 @@ class ParticipacionBotonesModel
             return;
         }
 
-        if (!array_is_list($borrador) || count($borrador) > count($plantilla)) {
-            throw new InvalidArgumentException('La plantilla admite hasta cinco botones de participación.');
+        $maximoBotones = count($plantilla);
+        if (!array_is_list($borrador) || count($borrador) > $maximoBotones) {
+            throw new InvalidArgumentException('La plantilla admite hasta ' . $maximoBotones . ' botones de participación.');
         }
 
         // Solo se aceptan los documentos comunes de la plantilla o archivos de esta petición.
@@ -230,9 +231,16 @@ class ParticipacionBotonesModel
         $stmt = $this->conn->prepare($sql);
         $stmt->execute([':cod_mun' => $codMun]);
 
-        // La misma comprobación alimenta el portal, el editor y el aviso de publicación.
-        $botones = normalizarIconosDatosPortal($stmt->fetchAll(PDO::FETCH_ASSOC));
-        foreach ($botones as &$boton) {
+        // El Plan de la plantilla anterior se retira del listado sin borrar su registro.
+        // El portal, el editor y la publicación consultan este mismo listado.
+        $registros = normalizarIconosDatosPortal($stmt->fetchAll(PDO::FETCH_ASSOC));
+        $botones = [];
+        foreach ($registros as $boton) {
+            if (($boton['texto_boton'] ?? '') === 'Plan de Participación'
+                && ($boton['archivo_url'] ?? '') === 'docs/comun/plan_participacion.pdf') {
+                continue;
+            }
+
             $tipo = $boton['tipo_contenido'] ?? 'pdf';
             $url = '';
             if ($tipo !== 'formulario') {
@@ -249,8 +257,8 @@ class ParticipacionBotonesModel
             $boton['formulario_pendiente'] = in_array($tipo, ['formulario', 'ambos'], true)
                 && (empty($boton['formulario_activo']) || empty($boton['formulario_slug'])
                     || !in_array($boton['formulario_modalidad'], ['online', 'ambos'], true));
+            $botones[] = $boton;
         }
-        unset($boton);
 
         return $botones;
     }
