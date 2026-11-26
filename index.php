@@ -11,6 +11,12 @@ if (session_status() === PHP_SESSION_NONE) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>POU - Plan de Ordenación Urbana</title>
 
+    <!-- Pedimos los tres pesos que usa la portada antes de cargar sus estilos.
+         Los nombres coinciden con los archivos declarados en css/acceso-moderno.css. -->
+    <link rel="preload" href="fonts/RobotoCondensed-Regular.ttf" as="font" type="font/ttf" crossorigin>
+    <link rel="preload" href="fonts/RobotoCondensed-Medium.ttf" as="font" type="font/ttf" crossorigin>
+    <link rel="preload" href="fonts/RobotoCondensed-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
+
     <link rel="icon" href="images/favicon.ico" type="image/x-icon">
     <link href="lib/bootstrap/css/bootstrap@5.3.0.min.css" rel="stylesheet">
     <link href="lib/bootstrap/css/bootstrap-icons.css" rel="stylesheet">
