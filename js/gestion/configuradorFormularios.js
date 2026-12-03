@@ -23,6 +23,7 @@ function renderPanelFormularios() {
     const filas = estadoPortal.formularios.map(function (formulario) {
         const modalidad = obtenerTextoModalidad(formulario.modalidad);
         const respuestas = Number(formulario.total_respuestas || 0);
+        const archivado = convertirBooleano(formulario.archivado, false);
 
         return `
             <article class="portal-form-list__item" data-form-id="${Number(formulario.id)}">
@@ -32,7 +33,7 @@ function renderPanelFormularios() {
                     </span>` : ''}
                 <span class="portal-form-list__copy">
                     <strong>${escaparHtml(formulario.titulo)}</strong>
-                    <small>${modalidad} · ${respuestas} respuestas · ${convertirBooleano(formulario.activo, false) ? 'Publicado' : 'Borrador'}</small>
+                    <small>${modalidad} · ${respuestas} respuestas${archivado ? ' · Archivado' : ''}</small>
                 </span>
                 <span class="portal-form-list__actions">
                     ${esEncuestaOnline(formulario) && formulario.slug ? `
@@ -43,9 +44,9 @@ function renderPanelFormularios() {
                     <button type="button" class="portal-small-button" data-action="edit-form" data-id="${Number(formulario.id)}" title="Editar formulario" aria-label="Editar ${escaparHtml(formulario.titulo)}">
                         <i class="bi bi-pencil"></i>
                     </button>
-                    <button type="button" class="portal-small-button is-danger" data-action="delete-form" data-id="${Number(formulario.id)}" data-responses="${respuestas}" title="Eliminar o archivar" aria-label="Eliminar o archivar ${escaparHtml(formulario.titulo)}">
+                    ${!archivado ? `<button type="button" class="portal-small-button is-danger" data-action="delete-form" data-id="${Number(formulario.id)}" data-responses="${respuestas}" title="Eliminar o archivar" aria-label="Eliminar o archivar ${escaparHtml(formulario.titulo)}">
                         <i class="bi bi-trash"></i>
-                    </button>
+                    </button>` : ''}
                 </span>
             </article>
         `;
@@ -113,7 +114,6 @@ async function importarEncuestaDesdePdf(selector) {
         formulario.titulo = resultado.borrador.titulo;
         formulario.descripcion = resultado.borrador.descripcion || '';
         formulario.secciones = resultado.borrador.secciones;
-        formulario.activo = false;
         iniciarEditorFormulario(normalizarFormularioPortal(formulario), true);
 
         const aviso = resultado.ocr ? ' Se ha usado reconocimiento de texto en las páginas escaneadas.' : '';
@@ -146,7 +146,6 @@ function crearFormularioVacioPortal() {
         texto_boton_online: 'Realizar encuesta online',
         texto_boton_pdf: 'Descargar encuesta en PDF',
         mensaje_confirmacion: 'Tu respuesta se ha registrado correctamente.',
-        activo: true,
         secciones: []
     };
 }
@@ -161,6 +160,7 @@ function crearPreguntaVaciaPortal(tipo = 'texto') {
         tipo,
         obligatorio: false,
         ancho: 'completo',
+        disposicion_opciones: 'columnas',
         opciones: []
     };
 }
@@ -232,7 +232,7 @@ async function volverListadoFormularios() {
     document.querySelector('[data-action="new-form"]')?.focus();
 }
 
-/** Datos generales. Cambiar aquí los textos, campos y opciones de publicación. */
+/** Datos generales de la encuesta, formato y textos de los botones. */
 function crearDatosFormulario(formulario) {
     const online = formulario.modalidad !== 'pdf';
     const pdf = formulario.modalidad === 'pdf' || formulario.modalidad === 'ambos';
@@ -245,11 +245,6 @@ function crearDatosFormulario(formulario) {
                     ['pdf', 'Solo documento PDF'],
                     ['ambos', 'Formulario online y PDF']
                 ])}
-                <div class="form-check form-switch portal-diseno-encuesta__publicacion">
-                    <input class="form-check-input" type="checkbox" id="formularioPublicado" data-form-field="activo"
-                        ${convertirBooleano(formulario.activo, true) ? 'checked' : ''}>
-                    <label class="form-check-label" for="formularioPublicado">Publicar en la página del municipio</label>
-                </div>
                 ${pdf ? `
                     <div class="portal-config-field portal-diseno-encuesta__ancho">
                         <label for="documentoFormularioPortal">Documento PDF (hasta 8 MB)</label>
@@ -316,6 +311,9 @@ function ejecutarAccionFormulario(boton) {
         case 'show-form-live-preview':
             saltarVistaEnDirectoFormulario(true);
             break;
+        case 'edit-live-question':
+            irAPreguntaFormulario(boton.dataset.rutaPregunta);
+            break;
         case 'back-from-form-live-preview':
             saltarVistaEnDirectoFormulario(false);
             break;
@@ -371,6 +369,20 @@ function ejecutarAccionFormulario(boton) {
             deshacerBorradoFormulario();
             break;
     }
+}
+
+/** Abre solo la pregunta elegida y los apartados necesarios para llegar a ella. */
+function irAPreguntaFormulario(ruta) {
+    const [apartado, pregunta] = ruta.split('.').map(Number);
+    const buscador = document.getElementById('buscarPreguntaFormulario');
+    if (buscador) {
+        buscador.value = '';
+        buscarPreguntasFormulario('');
+    }
+
+    mostrarAjustesFormulario(false);
+    aislarPreguntaFormulario(apartado, pregunta);
+    enfocarCampoFormulario(mostrarCampoEditorFormulario(`secciones.${apartado}.preguntas.${pregunta}.enunciado`), 'center');
 }
 
 /** En pantalla estrecha la vista va debajo. El atajo recuerda el punto de edición. */
@@ -452,9 +464,9 @@ function mostrarCampoEditorFormulario(ruta) {
 }
 
 /** El foco sigue a la operación, incluso si el bloque está fuera de pantalla. */
-function enfocarCampoFormulario(campo) {
+function enfocarCampoFormulario(campo, posicion = 'nearest') {
     if (!campo) return;
-    campo.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    campo.scrollIntoView({ block: posicion, inline: 'nearest', behavior: 'instant' });
     campo.focus({ preventScroll: true });
 }
 
@@ -479,6 +491,10 @@ function gestionarCambioFormulario(evento) {
             campo.value = '';
             subirPdfFormularioPortal(archivo);
         }
+        return true;
+    }
+    if (campo.id === 'buscarPreguntaFormulario') {
+        if (evento.type === 'input') buscarPreguntasFormulario(campo.value);
         return true;
     }
     if (campo.hasAttribute('data-ir-apartado')) {
@@ -757,17 +773,20 @@ async function guardarFormularioPortal() {
         renderMenuConfigurador();
         recargarIframePortal();
 
+        const archivado = convertirBooleano(guardado.archivado, false);
         const decision = await Swal.fire({
             icon: 'success',
             title: 'Formulario guardado',
-            text: 'En Botones de participación puedes elegir la tarjeta y vincular este formulario.',
-            confirmButtonText: 'Ir a los botones',
+            text: archivado
+                ? 'El formulario sigue archivado.'
+                : 'En Botones de participación puedes elegir la tarjeta y vincular este formulario.',
+            confirmButtonText: archivado ? 'Cerrar' : 'Ir a los botones',
             heightAuto: false,
             returnFocus: false,
-            showCancelButton: true,
+            showCancelButton: !archivado,
             cancelButtonText: 'Cerrar'
         });
-        if (decision.isConfirmed) {
+        if (!archivado && decision.isConfirmed) {
             mostrarPanelConfigurador('seccion:participacion');
             requestAnimationFrame(ajustarLienzoVistaPrevia);
             requestAnimationFrame(function () {
@@ -794,7 +813,7 @@ async function eliminarFormularioPortal(idFormulario, totalRespuestas) {
     const confirmacion = await Swal.fire({
         title: tieneRespuestas ? '¿Archivar formulario?' : '¿Eliminar formulario?',
         text: tieneRespuestas
-            ? 'Las respuestas se conservarán y el formulario dejará de publicarse.'
+            ? 'Las respuestas se conservarán y los botones dejarán de abrir este formulario.'
             : 'El formulario se eliminará definitivamente.',
         icon: 'warning',
         showCancelButton: true,
@@ -876,7 +895,6 @@ function crearCampoSeleccionFormulario(etiqueta, ruta, valor, opciones) {
 function normalizarFormularioPortal(formulario) {
     const resultado = formulario;
     resultado.titulo = String(resultado.titulo || '');
-    resultado.activo = convertirBooleano(resultado.activo, true);
     resultado.secciones = Array.isArray(resultado.secciones) ? resultado.secciones : [];
 
     resultado.secciones.forEach(function (seccion) {
@@ -888,6 +906,9 @@ function normalizarFormularioPortal(formulario) {
             pregunta.obligatorio = convertirBooleano(pregunta.obligatorio, false);
             pregunta.opciones = Array.isArray(pregunta.opciones) ? pregunta.opciones : [];
             pregunta.ancho = pregunta.ancho || 'completo';
+            if (!disposicionesOpcionesFormulario.some(([valor]) => valor === pregunta.disposicion_opciones)) {
+                pregunta.disposicion_opciones = 'columnas';
+            }
             pregunta.tipo = pregunta.tipo || 'texto';
         });
     });

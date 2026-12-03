@@ -20,6 +20,17 @@ document.addEventListener('DOMContentLoaded', function () {
     panel.addEventListener('dragover', mostrarDestinoArrastreFormulario);
     panel.addEventListener('drop', soltarElementoFormulario);
     panel.addEventListener('dragend', limpiarArrastreFormulario);
+    panel.addEventListener('keydown', function (evento) {
+        if (evento.target.id !== 'buscarPreguntaFormulario') return;
+        if (evento.key === 'Enter') {
+            evento.preventDefault();
+            document.querySelector('#resultadosPreguntasFormulario [data-ruta-pregunta]')?.click();
+        } else if (evento.key === 'Escape') {
+            evento.preventDefault();
+            evento.target.value = '';
+            buscarPreguntasFormulario('');
+        }
+    });
     panel.addEventListener('focusin', function (evento) {
         const bloque = evento.target.closest('[data-apartado-lienzo]');
         if (bloque) seleccionarApartadoFormulario(Number(bloque.dataset.apartadoLienzo));
@@ -62,6 +73,21 @@ function abrirPreguntaFormulario(indiceApartado, indicePregunta) {
     if (pregunta === preguntaAbiertaFormulario(apartado)) return false;
     preguntasAbiertasFormulario.set(apartado, pregunta);
     return true;
+}
+
+function aislarPreguntaFormulario(indiceApartado, indicePregunta) {
+    const apartados = estadoPortal.formularioActual.secciones;
+    for (const apartado of apartados) {
+        apartadosPlegadosFormulario.add(apartado);
+        preguntasAbiertasFormulario.set(apartado, null);
+    }
+
+    abrirApartadoFormulario(indiceApartado);
+    abrirPreguntaFormulario(indiceApartado, indicePregunta);
+    actualizarPlegadoApartadosFormulario();
+    for (const tarjeta of document.querySelectorAll('#lienzoEditorFormulario [data-apartado-lienzo]')) {
+        actualizarPlegadoPreguntasFormulario(tarjeta);
+    }
 }
 
 function alternarPlegadoPreguntaFormulario(tarjeta) {

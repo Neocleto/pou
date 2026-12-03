@@ -23,7 +23,7 @@
  * @var array $faqs
  * @var array $configuracionVisual
  * @var array $accesosPublicos
- * @var array $formulariosPublicos
+ * @var array $slugsEncuestasOnline
  * @var array $documentosPublicos
  * @var bool $modoPreview
  */
@@ -173,34 +173,7 @@ foreach ($seccionesPersonalizadas as $idSeccion => $seccionPersonalizada) {
     $destinosDisponibles['#' . $idSeccion] = $visibilidadSecciones[$idSeccion] ?? false;
 }
 
-// 5. Separamos los formularios ya vinculados a un botón para no duplicarlos.
-$idsFormulariosVinculados = [];
-$slugsEncuestasOnline = [];
-
-foreach ($formulariosPublicos as $formularioPublico) {
-    $slugFormulario = trim((string)($formularioPublico['slug'] ?? ''));
-
-    if ($slugFormulario !== '' && in_array($formularioPublico['modalidad'], ['online', 'ambos'], true)) {
-        $slugsEncuestasOnline[$slugFormulario] = true;
-    }
-}
-
-foreach ($botonesParticipacion as $botonParticipacion) {
-    $formularioId = (int)($botonParticipacion['formulario_id'] ?? 0);
-
-    if ($formularioId > 0) {
-        $idsFormulariosVinculados[$formularioId] = true;
-    }
-}
-
-$formulariosSinBoton = array_values(array_filter(
-    $formulariosPublicos,
-    static function ($formulario) use ($idsFormulariosVinculados) {
-        return !isset($idsFormulariosVinculados[(int)($formulario['id'] ?? 0)]);
-    }
-));
-
-// 6. Los recursos pendientes se muestran deshabilitados hasta que tengan su documento.
+// Los recursos pendientes se pueden mostrar hasta que tengan su documento.
 $recursosParticipacionVisibles = [];
 
 foreach ($botonesParticipacion as $boton) {
@@ -212,10 +185,9 @@ foreach ($botonesParticipacion as $boton) {
     }
 
     $tipoContenido = $boton['tipo_contenido'] ?? 'pdf';
-    // En gestión también se puede probar una encuesta vinculada que aún esté en borrador.
-    $slugEncuesta = $boton['formulario_slug'] ?? '';
     $muestraFormulario = in_array($tipoContenido, ['formulario', 'ambos'], true)
-        && isset($slugsEncuestasOnline[$slugEncuesta]);
+        && empty($boton['formulario_pendiente'])
+        && ($modoEditorPortal || !isset($boton['visible']) || booleanoPortal($boton['visible']));
 
     if (!$pendiente && empty($boton['formulario_pendiente']) && !$muestraFormulario && empty($boton['url_documento'])) {
         continue;
@@ -540,44 +512,6 @@ foreach ($botonesParticipacion as $boton) {
                             </div>
                         <?php endif; ?>
                     </div>
-
-                    <?php if (!empty($formulariosSinBoton)): ?>
-                        <div class="portal-surveys">
-                            <div class="portal-surveys__intro">
-                                <h3 data-content="participacion.formularios_titulo"><?= htmlspecialchars($contenido['participacion']['formularios_titulo']) ?></h3>
-                                <p data-content="participacion.formularios_descripcion"><?= htmlspecialchars($contenido['participacion']['formularios_descripcion']) ?></p>
-                            </div>
-
-                            <div class="portal-survey-grid">
-                                <?php foreach ($formulariosSinBoton as $formulario): ?>
-                                    <?php $pdfFormulario = resolverArchivoParticipacion($formulario['pdf_url'] ?? '', $codMun); ?>
-                                    <article class="portal-survey-card" style="--survey-color:<?= htmlspecialchars($formulario['color'] ?? $configuracion['color_participacion']) ?>">
-                                        <?php if (trim((string)($formulario['icono'] ?? '')) !== ''): ?>
-                                            <span class="portal-survey-card__icon">
-                                                <i class="bi bi-<?= htmlspecialchars($formulario['icono']) ?>"></i>
-                                            </span>
-                                        <?php endif; ?>
-                                        <div>
-                                            <h4><?= htmlspecialchars($formulario['titulo'] ?? '') ?></h4>
-                                            <p><?= htmlspecialchars($formulario['descripcion'] ?? '') ?></p>
-                                            <div class="portal-survey-card__actions">
-                                                <?php if (in_array($formulario['modalidad'], ['online', 'ambos'], true)): ?>
-                                                    <a href="<?= htmlspecialchars(urlEncuestaMunicipal($codMun, $formulario['slug'], $modoPreview)) ?>"<?= $modoEditorPortal ? ' target="_blank" rel="noopener"' : '' ?>>
-                                                        <?= htmlspecialchars($formulario['texto_boton_online'] ?? 'Responder online') ?>
-                                                    </a>
-                                                <?php endif; ?>
-                                                <?php if (in_array($formulario['modalidad'], ['pdf', 'ambos'], true) && $pdfFormulario !== ''): ?>
-                                                    <a href="<?= htmlspecialchars($pdfFormulario) ?>" target="_blank" rel="noopener noreferrer">
-                                                        <?= htmlspecialchars($formulario['texto_boton_pdf'] ?? 'Descargar PDF') ?>
-                                                    </a>
-                                                <?php endif; ?>
-                                            </div>
-                                        </div>
-                                    </article>
-                                <?php endforeach; ?>
-                            </div>
-                        </div>
-                    <?php endif; ?>
 
                 </section>
             <?php endif; ?>

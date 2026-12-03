@@ -35,13 +35,14 @@ if ($esPreview) {
 $municipio = $esPreview
     ? $municipioModel->obtenerMunicipioPorCodigo($codMun)
     : $municipioModel->obtenerMunicipioActivosPorCodigo($codMun);
-$formulario = $formularioModel->obtenerPorSlug($codMun, $slug, !$esPreview);
+$formulario = $formularioModel->obtenerPorSlug($codMun, $slug);
 
-// La encuesta pública requiere municipio publicado y formulario activo con modalidad online.
+// En público se abre mediante un botón visible del municipio. La prueba de gestión es independiente.
 if (
     !$formulario
     || !$municipio
     || !in_array($formulario['modalidad'], ['online', 'ambos'], true)
+    || (!$esPreview && !$formularioModel->tieneBotonVisible($formulario))
 ) {
     http_response_code(404);
     exit('El formulario no está disponible.');
@@ -167,13 +168,10 @@ function escaparAtributo($valor)
                             <span><?= escaparAtributo(($seccion['numero'] ?? '') ?: (string)($indiceSeccion + 1)) ?></span>
                         <?php endif; ?>
 
-                        <div>
-                            <h<?= $nivelEncabezado ?>><?= escaparAtributo($seccion['titulo']) ?></h<?= $nivelEncabezado ?>>
-
-                            <?php if (!empty($seccion['descripcion'])): ?>
-                                <p><?= escaparAtributo($seccion['descripcion']) ?></p>
-                            <?php endif; ?>
-                        </div>
+                        <h<?= $nivelEncabezado ?>><?= escaparAtributo($seccion['titulo']) ?></h<?= $nivelEncabezado ?>>
+                        <?php if (!empty($seccion['descripcion'])): ?>
+                            <p><?= escaparAtributo($seccion['descripcion']) ?></p>
+                        <?php endif; ?>
                     </div>
 
                     <div class="form-public-fields">
@@ -257,8 +255,16 @@ function escaparAtributo($valor)
                                     </select>
 
                                 <?php elseif ($pregunta['tipo'] === 'opcion_multiple'): ?>
+                                    <?php
+                                    $claseOpciones = 'form-public-options--grid';
+                                    if ($pregunta['disposicion_opciones'] === 'fila') {
+                                        $claseOpciones = 'form-public-options--full-row';
+                                    } elseif ($pregunta['disposicion_opciones'] === 'linea') {
+                                        $claseOpciones = 'form-public-options--inline';
+                                    }
+                                    ?>
                                     <div
-                                        class="form-public-options form-public-options--grid" role="group" aria-labelledby="<?= escaparAtributo($idEtiqueta) ?>"
+                                        class="form-public-options <?= $claseOpciones ?>" role="group" aria-labelledby="<?= escaparAtributo($idEtiqueta) ?>"
                                         <?= !empty($pregunta['obligatorio']) ? 'data-required-group="true"' : '' ?>>
 
                                         <?php foreach ($pregunta['opciones'] as $opcion): ?>

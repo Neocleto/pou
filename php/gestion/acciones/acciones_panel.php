@@ -2,7 +2,7 @@
 // Acceso de gestión: convenio vigente y proyecto correcto.
 require_once __DIR__ . '/../../login/permisos_proyecto.php';
 $accionAcceso = $_POST['action'] ?? $_GET['action'] ?? '';
-$soloLectura = in_array($accionAcceso, ['listarMunicipiosINE', 'buscarPoliticaPrivacidad', 'listarMunicipios', 'obtenerMunicipio', 'obtenerInformacion', 'obtenerFaseActual', 'listarFases', 'listarSubfases', 'obtenerParticipacion'], true);
+$soloLectura = in_array($accionAcceso, ['listarMunicipiosINE', 'buscarPoliticaPrivacidad', 'listarMunicipios', 'obtenerDatosWizard', 'obtenerMunicipio', 'obtenerInformacion', 'obtenerFaseActual', 'listarFases', 'listarSubfases', 'obtenerParticipacion'], true);
 exigirAccesoProyecto(!$soloLectura);
 
 // ===========================================================
@@ -83,6 +83,32 @@ try {
     if ($accion === 'listarMunicipios') {
         $municipios = $controller->obtenerMunicipiosUsuario($usuario_id, $usuario_correo);
         echo json_encode(["success" => true, "data" => $municipios]);
+        exit;
+    }
+
+    // ==============================================
+    // DATOS DE APERTURA DEL ASISTENTE DE EDICIÓN
+    // ==============================================
+    if ($accion === 'obtenerDatosWizard') {
+        $cod_mun = $_GET['cod_mun'] ?? '';
+        if (!is_string($cod_mun) || !preg_match('/^\d{5}$/D', $cod_mun)) {
+            throw new Exception('El código del municipio no es válido.');
+        }
+
+        comprobarPermisoMunicipio($municipioModel, $cod_mun, $usuario_id, $usuario_correo);
+        session_write_close();
+
+        $municipio = $controller->obtenerMunicipioPorCodigo($cod_mun);
+        if (!$municipio) {
+            throw new Exception('Municipio no encontrado.');
+        }
+
+        echo json_encode(['success' => true, 'data' => [
+            'municipio' => $municipio,
+            'informacion' => $controller->obtenerInformacionPorMunicipio($cod_mun),
+            'fase' => $controller->obtenerFaseActualPorMunicipio($cod_mun),
+            'participacion' => $controller->obtenerParticipacionPorMunicipio($cod_mun)
+        ]]);
         exit;
     }
 

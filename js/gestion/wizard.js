@@ -14,9 +14,9 @@ const totalSteps = 7;                        // Número total de pasos del wizar
 let modoEdicion = false;                     // Modo edición o creación
 let estadoInicialWizard = {};                // Estado inicial para detectar cambios
 let datosWizard = {};                        // Objeto que guarda los datos de cada paso
-let promesaPaso1 = null;                     // Promesa para controlar carga del paso 1
 let municipioGuardado = false;               // Controla si el municipio ya ha sido guardado o no
 let cargandoEdicion = false;
+let cargaWizard = null;
 let plantillaPendiente = false; // Se confirma con el siguiente guardado correcto.
 
 // Aperturas "especiales" cuando venimos de otras pantallas (ej. panel_documentos.php)
@@ -33,6 +33,7 @@ const modalElement = document.getElementById("modalWizard");      // Modal compl
 const modalWizard = new bootstrap.Modal(modalElement);            // Instancia Bootstrap Modal
 
 modalElement.addEventListener('hidden.bs.modal', () => {
+    cargaWizard?.abort();
     plantillaPendiente = false;
     reiniciarBorradorBotonesParticipacion();
     currentStep = 1;
@@ -100,6 +101,7 @@ function updateWizard() {
     document.querySelectorAll(".wizard-paso").forEach(div => {
         const esPasoActual = parseInt(div.dataset.step) === currentStep;
         div.classList.toggle("d-none", !esPasoActual);
+        if (esPasoActual) inicializarEditoresEnriquecidos(div);
     });
 
     // Desactiva el botón "Anterior" si estamos en el primer paso
@@ -245,39 +247,16 @@ function guardarDatosPaso(step) {
 }
 
 
-/*******************************************
- * FUNCIÓN: cargarTodosLosPasos
- * -----------------------------------------
- * Carga dinámicamente todos los formularios del wizard (pasos 1 a 7)
- * desde archivos PHP distintos y los inyecta en su contenedor correspondiente dentro del wizard.
- * 
- * Carga todos los pasos **en paralelo** usando `fetch`, lo que mejora el rendimiento.
- * Solo se **espera explícitamente al Paso 1** (mediante `promesaPaso1`) para que 
- * en modo edición podamos asignar sus valores antes de continuar.
- * 
- * También:
- *   - Muestra un spinner mientras se cargan
- *   - Agrega listeners de input y change para guardar datos
- *   - Ejecuta validaciones específicas por paso (ej. paso 3)
- *   - Llama a un callback opcional al terminar
- * 
- * Parámetros:
- * - callback (func): función que se ejecutará cuando todos los pasos hayan cargado.
- *******************************************/
-async function cargarTodosLosPasos(callback) {
-    // Mapeo de cada paso del wizard con su archivo de formulario correspondiente
-    const rutas = {
-        1: "php/gestion/formularios/formulario_municipio.php",
-        2: "php/gestion/formularios/formulario_informacion.php",
-        3: "php/gestion/formularios/formulario_fases.php",
-        4: "php/gestion/formularios/formulario_documentos.php",
-        5: "php/gestion/formularios/formulario_participacion.php",
-        6: "php/gestion/formularios/formulario_noticias.php",
-        7: "php/gestion/formularios/formulario_faqs.php"
-    };
+/** Carga los siete formularios juntos y, en edición, pide los datos a la vez. */
+async function cargarTodosLosPasos(callback, codMun = '') {
+    cargaWizard?.abort();
+    const carga = new AbortController();
+    cargaWizard = carga;
+    const opciones = { cache: 'no-store', signal: carga.signal };
 
     // Al reabrir retiramos los editores y los inspectores de la sesión anterior.
-    await destruirEditoresEnriquecidos(document.getElementById("modalWizard"));
+    await destruirEditoresEnriquecidos(modalElement);
+    if (carga.signal.aborted) return;
     document.querySelectorAll("#modalWizard .modal-content > .offcanvas").forEach(function (panel) {
         bootstrap.Offcanvas.getInstance(panel)?.dispose();
         panel.remove();
@@ -289,54 +268,28 @@ async function cargarTodosLosPasos(callback) {
     deshabilitarBotonSiguiente();
 
     try {
-        // 1. Descargamos los siete formularios en paralelo.
-        const formularios = await Promise.all(
-            Object.entries(rutas).map(async function ([paso, url]) {
-                const respuesta = await fetch(url, { cache: 'no-store' });
-
-                if (!respuesta.ok) {
-                    throw new Error(`No se pudo cargar el paso ${paso}.`);
-                }
-
-                return {
-                    paso: Number(paso),
-                    html: await respuesta.text()
-                };
+        const peticiones = [
+            fetch('php/gestion/formularios/pasos_wizard.php', opciones).then(function (respuesta) {
+                if (!respuesta.ok) throw new Error('No se pudieron cargar los formularios del asistente.');
+                return respuesta.text();
             })
-        );
-
-        // 2. Los insertamos de una sola vez y siempre en el mismo orden.
-        //    Antes se añadían según terminaba cada petición y la modal cambiaba
-        //    de tamaño varias veces, que era el parpadeo visible.
-        content.innerHTML = "";
-
-        formularios
-            .sort(function (a, b) { return a.paso - b.paso; })
-            .forEach(function (formulario) {
-                const div = document.createElement("div");
-                div.classList.add("wizard-paso");
-                div.dataset.step = String(formulario.paso);
-                div.innerHTML = formulario.html;
-
-                if (formulario.paso !== currentStep) {
-                    div.classList.add("d-none");
+        ];
+        if (codMun) {
+            const url = `php/gestion/acciones/acciones_panel.php?action=obtenerDatosWizard&cod_mun=${encodeURIComponent(codMun)}`;
+            peticiones.push(fetch(url, opciones).then(async function (respuesta) {
+                const resultado = await respuesta.json();
+                if (!respuesta.ok || !resultado.success) {
+                    throw new Error(resultado.message || 'No se pudieron cargar los datos del municipio.');
                 }
+                return resultado.data;
+            }));
+        }
+        const [html, datos] = await Promise.all(peticiones);
+        if (carga.signal.aborted) return;
+        content.innerHTML = html;
 
-                content.appendChild(div);
-            });
-
-        // 3. Inicializamos cada paso cuando todo el HTML ya está estable.
-        formularios.forEach(function (formulario) {
-            const pasoNum = formulario.paso;
-            const div = content.querySelector(`.wizard-paso[data-step="${pasoNum}"]`);
-
-            if (!div) {
-                return;
-            }
-
-            if (typeof inicializarEditoresEnriquecidos === 'function') {
-                inicializarEditoresEnriquecidos(div);
-            }
+        for (const div of content.querySelectorAll('.wizard-paso')) {
+            const pasoNum = Number(div.dataset.step);
 
             if (pasoNum === 5) {
                 inicializarPasoParticipacion();
@@ -368,27 +321,24 @@ async function cargarTodosLosPasos(callback) {
                     });
                 });
             }
-        });
-
-        // 4. Esperamos al selector del paso 1 antes de rellenar una edición.
-        promesaPaso1 = Promise.resolve(inicializarSelectMunicipiosPaso1());
-        await promesaPaso1;
-        if (!modoEdicion) {
-            await inicializarFasesWizardModoCreacion();
         }
+
+        // En edición ya sabemos el municipio. El catálogo INE solo se usa al crear.
+        if (!codMun) {
+            await Promise.all([
+                inicializarSelectMunicipiosPaso1(),
+                inicializarFasesWizardModoCreacion()
+            ]);
+        }
+        if (carga.signal.aborted) return;
 
         inicializarBotonBuscarPolitica();
-
-        if (typeof inicializarBotonConfiguradorPortal === 'function') {
-            inicializarBotonConfiguradorPortal();
-        }
-
         habilitarBotonSiguiente();
-
-        if (typeof callback === "function") {
-            await callback();
-        }
+        await callback(datos, carga.signal);
     } catch (error) {
+        if (carga.signal.aborted) return;
+        carga.abort();
+        cargandoEdicion = false;
         console.error(error);
         content.innerHTML = `
             <div class="alert alert-danger mb-0">
@@ -1062,119 +1012,66 @@ async function editarMunicipio(codMun) {
     // ===========================
     // 2. Cargamos los formularios HTML
     // ===========================
-    cargarTodosLosPasos(async () => {
-        // Asegura que el HTML del Paso 1 ya se ha cargado antes de empezar a editar campo
-        await promesaPaso1;
+    await cargarTodosLosPasos(async ({ municipio: mun, informacion, fase, participacion }, signal) => {
+        const $selNombre = $('#nombre');
+        const inpCod = document.getElementById('cod_mun');
+        convertirNombreMunicipioAReadonly($selNombre, mun.nombre);
+        inpCod.value = String(mun.cod_mun || '');
+        inpCod.disabled = true;
 
-        try {
-            // ===========================
-            // PASO 1: Datos del municipio
-            // ===========================
-            const res1 = await fetch(`php/gestion/acciones/acciones_panel.php?action=obtenerMunicipio&cod_mun=${encodeURIComponent(codMun)}`);
-            const data1 = await res1.json();
-            if (!data1.success) throw new Error(data1.message || "Error obteniendo municipio");
-            const mun = data1.data;
+        document.getElementById("correo_contacto").value = mun.correo_contacto || "";
+        document.getElementById("correo_contacto_gestor").value = mun.correo_contacto_gestor || "";
+        document.getElementById("politica_privacidad_url").value = mun.politica_privacidad_url || "";
+        document.getElementById("imagen_cabecera").value = mun.imagen_cabecera || "";
+        document.getElementById("url_escudo").value = mun.escudo || "";
+        document.getElementById("fecha_creacion").value = mun.fecha_creacion || "";
+        document.getElementById("fecha_modificacion").value = mun.fecha_modificacion || "";
 
-            // Cargamos municipio
-            const $selNombre = $('#nombre');
-            const inpCod = document.getElementById('cod_mun');
-
-            if ($selNombre.length && inpCod) {
-                const selectNombre = $selNombre[0];
-                const codMunStr = String(mun.cod_mun || '');
-                const opcionPorCodigo = Array.from(selectNombre.options).find(opt =>
-                    String(opt.getAttribute('data-codigo') || '') === codMunStr
-                );
-
-                // En edición no necesitamos que el municipio sea un select.
-                // Convertimos el selectpicker en un input readonly para evitar la condición de carrera
-                // del plugin al refrescar/deshabilitar, que podía duplicar la etiqueta visible.
-                const nombreVisible = (opcionPorCodigo?.textContent || mun.nombre || '').trim();
-                convertirNombreMunicipioAReadonly($selNombre, nombreVisible);
-
-                inpCod.value = codMunStr;
-                inpCod.setAttribute('disabled', 'disabled');
-            }
-
-            document.getElementById("correo_contacto").value = mun.correo_contacto || "";
-            document.getElementById("correo_contacto_gestor").value = mun.correo_contacto_gestor || "";
-            document.getElementById("politica_privacidad_url").value = mun.politica_privacidad_url || "";
-            document.getElementById("imagen_cabecera").value = mun.imagen_cabecera || "";
-            document.getElementById("url_escudo").value = mun.escudo || "";
-            document.getElementById("fecha_creacion").value = mun.fecha_creacion || "";
-            document.getElementById("fecha_modificacion").value = mun.fecha_modificacion || "";
-
-            // Check “enviar_docs_a_arquitecto”
-            const cbArquitecto = document.getElementById('enviar_docs_a_arquitecto');
-             // desde el backend puede venir true/false, "1"/"0" o 1/0 → normalizamos a boolean
-            if (cbArquitecto) {
-                cbArquitecto.checked = convertirBooleanoWizard(
-                    mun.enviar_docs_a_arquitecto
-                );
-            }
-
-            const buzon = document.getElementById('buzon_participacion_activo');
-            if (buzon) buzon.checked = convertirBooleanoWizard(mun.buzon_participacion_activo);
-
-            guardarDatosPaso(1); // Guardamos en datosWizard
-            estadoInicialWizard[1] = { ...datosWizard[1] }; // Clonamos como estado inicial
-
-            // Estos pasos comparten los campos de la plantilla. Esperamos su
-            // carga para que una respuesta tardía no pise los cambios del usuario.
-            const urlPanel = 'php/gestion/acciones/acciones_panel.php';
-            const codigo = encodeURIComponent(codMun);
-            const [informacion, fase, participacion] = await Promise.all(
-                ['obtenerInformacion', 'obtenerFaseActual', 'obtenerParticipacion'].map(async function (accion) {
-                    const respuesta = await fetch(`${urlPanel}?action=${accion}&cod_mun=${codigo}`);
-                    const datos = await respuesta.json();
-                    if (!datos.success) throw new Error(datos.message || 'No se pudo completar la carga.');
-                    return datos.data;
-                })
+        // Check “enviar_docs_a_arquitecto”
+        const cbArquitecto = document.getElementById('enviar_docs_a_arquitecto');
+        // desde el backend puede venir true/false, "1"/"0" o 1/0 → normalizamos a boolean
+        if (cbArquitecto) {
+            cbArquitecto.checked = convertirBooleanoWizard(
+                mun.enviar_docs_a_arquitecto
             );
-
-            document.getElementById('cod_mun_informacion').value = codMun;
-            document.getElementById('titulo').value = informacion?.titulo ?? '';
-            actualizarEditorEnriquecido('descripcion', informacion?.descripcion ?? '');
-
-            await inicializarFasesWizardModoEdicion({ ...fase, cod_mun: codMun });
-
-            document.getElementById('titulo1').value = participacion.titulo1 ?? '';
-            actualizarEditorEnriquecido('descripcion1', participacion.descripcion1 ?? '');
-
-            for (const paso of [2, 3, 5]) {
-                guardarDatosPaso(paso);
-                estadoInicialWizard[paso] = { ...datosWizard[paso] };
-            }
-            await inicializarFaqsWizard(codMun);
-
-            // Los listados de recursos se cargan por separado del guardado general.
-            cargarCategoriasDocumento();
-            cargarFasesDocumento();
-            cargarDocumentos(codMun);
-
-            // ===========================
-            // PASO 5.1: Botones de participación
-            // ===========================
-            await cargarBotonesParticipacion(codMun);
-
-            // ===========================
-            // PASO 6: Noticias
-            // ===========================
-             cargarNoticias() //ahora vive en noticiasWizard.js
-
-        } catch (err) {
-            cargandoEdicion = false;
-            console.error(err);
-            Swal.fire("Error", "No se pudieron cargar todos los datos del municipio", "error");
-            ocultarSpinnerModal();
-            modalWizard.hide();
-            return;
         }
+
+        const buzon = document.getElementById('buzon_participacion_activo');
+        if (buzon) buzon.checked = convertirBooleanoWizard(mun.buzon_participacion_activo);
+
+        guardarDatosPaso(1); // Guardamos en datosWizard
+        estadoInicialWizard[1] = { ...datosWizard[1] }; // Clonamos como estado inicial
+
+        document.getElementById('cod_mun_informacion').value = codMun;
+        document.getElementById('titulo').value = informacion?.titulo ?? '';
+        actualizarEditorEnriquecido('descripcion', informacion?.descripcion ?? '');
+
+        document.getElementById('titulo1').value = participacion?.titulo1 ?? '';
+        actualizarEditorEnriquecido('descripcion1', participacion?.descripcion1 ?? '');
+
+        // Las fases, las preguntas frecuentes y los botones son independientes.
+        await Promise.all([
+            inicializarFasesWizardModoEdicion({ ...fase, cod_mun: codMun }),
+            inicializarFaqsWizard(codMun),
+            cargarBotonesParticipacion(codMun)
+        ]);
+        if (signal.aborted) return;
+
+        for (const paso of [2, 3, 5]) {
+            guardarDatosPaso(paso);
+            estadoInicialWizard[paso] = { ...datosWizard[paso] };
+        }
+
+        // Estos listados tienen su propio estado de carga.
+        cargarCategoriasDocumento();
+        cargarFasesDocumento();
+        cargarDocumentos(codMun);
+        cargarNoticias();
 
         cargandoEdicion = false;
         updateWizard();
         ocultarSpinnerModal();
-    });
+    }, codMun);
 }
 
 /**
@@ -1492,15 +1389,9 @@ function inicializarSelectMunicipiosPaso1() {
                 // limpia el buscador y cierra el menú
                 resetSearchAndLabel($(this));
 
-                // Durante la carga inicial de edición no marcamos cambios por eventos del plugin.
-                if (!cargandoEdicion) {
-                    guardarDatosPaso(1);
-                    actualizarEstadoBotonGuardar();
-                }
+                guardarDatosPaso(1);
+                actualizarEstadoBotonGuardar();
             });
-
-            // En modo edición no bloqueamos aquí: editarMunicipio() espera a que
-            // existan las opciones y después sustituye el selectpicker por un readonly estable.
         });
 }
 

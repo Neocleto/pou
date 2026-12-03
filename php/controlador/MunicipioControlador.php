@@ -44,7 +44,6 @@ class MunicipioController {
         $noticiasModel       = new NoticiasModel($this->conn);
         $faqModel            = new FaqModel($this->conn);
         $configModel         = new ConfiguracionVisualModel($this->conn);
-        $formularioModel     = new FormularioDinamicoModel($this->conn);
 
         // ======================
         // 1) OBTENER MUNICIPIO
@@ -118,7 +117,7 @@ class MunicipioController {
                 $cod_mun,
                 $esPreview
             ),
-            'formulariosPublicos'   => $this->obtenerFormulariosSeguros($formularioModel, $cod_mun, $modoPreview),
+            'slugsEncuestasOnline'  => $this->obtenerSlugsEncuestas($cod_mun),
             'modoPreview'          => $modoPreview,
         ];
     }
@@ -151,13 +150,12 @@ class MunicipioController {
         }
     }
 
-    /**
-     * La vista previa autorizada incluye borradores. El portal solo recoge publicados.
-     */
-    private function obtenerFormulariosSeguros($model, $codMun, $modoPreview)
+    /** Comprueba los destinos de los botones de acceso rápido a encuestas. */
+    private function obtenerSlugsEncuestas($codMun)
     {
         try {
-            return $model->listarPorMunicipio($codMun, !$modoPreview);
+            $model = new FormularioDinamicoModel($this->conn);
+            return array_fill_keys($model->listarSlugsOnline($codMun), true);
         } catch (Exception $error) {
             return [];
         }

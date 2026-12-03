@@ -1,7 +1,7 @@
 <?php
 // ============================================================================
 // GUARDADO DE RESPUESTAS DE FORMULARIOS PÚBLICOS
-// Valida el formulario publicado y registra una respuesta anónima.
+// Comprueba el botón de acceso y registra una respuesta anónima.
 // ============================================================================
 
 require_once(__DIR__ . '/../db/conexion.php');
@@ -36,7 +36,7 @@ try {
     $formularioModel = new FormularioDinamicoModel($conn);
     $formulario = $formularioModel->obtenerCompleto($formularioId, $codMun);
 
-    if (!$formulario || empty($formulario['activo'])) {
+    if (!$formulario || !$formularioModel->tieneBotonVisible($formulario)) {
         throw new InvalidArgumentException('El formulario ya no está disponible.');
     }
 

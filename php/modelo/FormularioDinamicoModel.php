@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/../includes/iconos_portal.php';
 require_once __DIR__ . '/../includes/participacion_portal.php';
+require_once __DIR__ . '/../includes/contenido_portal.php';
+require_once __DIR__ . '/ConfiguracionVisualModel.php';
 
 // ============================================================================
 // MODELO DE FORMULARIOS DINÁMICOS
@@ -25,7 +27,7 @@ class FormularioDinamicoModel
     /**
      * Devuelve los formularios del municipio.
      */
-    public function listarPorMunicipio($codMun, $soloActivos = false)
+    public function listarPorMunicipio($codMun)
     {
         $sql = "SELECT
                     f.*,
@@ -35,13 +37,8 @@ class FormularioDinamicoModel
                         WHERE r.formulario_id = f.id
                     ) AS total_respuestas
                 FROM pou.formularios f
-                WHERE f.cod_mun = :cod_mun";
-
-        if ($soloActivos) {
-            $sql .= " AND f.activo = TRUE";
-        }
-
-        $sql .= " ORDER BY f.orden ASC, f.id ASC";
+                WHERE f.cod_mun = :cod_mun
+                ORDER BY f.orden ASC, f.id ASC";
 
         $stmt = $this->conn->prepare($sql);
         $stmt->execute([
@@ -86,16 +83,12 @@ class FormularioDinamicoModel
     /**
      * Busca la encuesta por su enlace. El modo de gestión se autoriza en formulario.php.
      */
-    public function obtenerPorSlug($codMun, $slug, $soloActivos = true)
+    public function obtenerPorSlug($codMun, $slug)
     {
         $sql = "SELECT id
                 FROM pou.formularios
                 WHERE cod_mun = :cod_mun
                   AND slug = :slug";
-
-        if ($soloActivos) {
-            $sql .= ' AND activo = TRUE';
-        }
 
         $stmt = $this->conn->prepare($sql);
         $stmt->execute([
@@ -110,6 +103,63 @@ class FormularioDinamicoModel
         }
 
         return $this->obtenerCompleto((int)$id, $codMun);
+    }
+
+    /**
+     * Devuelve los destinos válidos para los botones de acceso rápido.
+     */
+    public function listarSlugsOnline($codMun)
+    {
+        $sql = "SELECT slug
+                FROM pou.formularios
+                WHERE cod_mun = :cod_mun
+                  AND archivado = FALSE
+                  AND modalidad IN ('online', 'ambos')";
+
+        $stmt = $this->conn->prepare($sql);
+        $stmt->execute([':cod_mun' => $codMun]);
+        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    /**
+     * La encuesta se puede abrir y responder cuando tiene un botón visible.
+     * Se comprueban tanto las tarjetas de participación como los accesos rápidos.
+     */
+    public function tieneBotonVisible(array $formulario): bool
+    {
+        if (booleanoPortal($formulario['archivado'])) {
+            return false;
+        }
+
+        $codMun = $formulario['cod_mun'];
+        $configModel = new ConfiguracionVisualModel($this->conn);
+        $configuracion = $configModel->obtenerPorMunicipio($codMun);
+        $secciones = array_column($configuracion['secciones_portal'], null, 'id');
+
+        if (booleanoPortal($secciones['participacion']['visible'] ?? true)) {
+            $sql = "SELECT 1
+                    FROM pou.participacion_botones
+                    WHERE cod_mun = :cod_mun
+                      AND formulario_id = :formulario_id
+                      AND tipo_contenido IN ('formulario', 'ambos')
+                      AND COALESCE(visible, TRUE)
+                    LIMIT 1";
+            $stmt = $this->conn->prepare($sql);
+            $stmt->execute([':cod_mun' => $codMun, ':formulario_id' => (int)$formulario['id']]);
+            if ($stmt->fetchColumn()) {
+                return true;
+            }
+        }
+
+        if (booleanoPortal($configuracion['mostrar_accesos'] ?? true)) {
+            foreach ($configModel->obtenerAccesos($codMun, true) as $acceso) {
+                if ($acceso['tipo_destino'] === 'formulario' && $acceso['destino'] === $formulario['slug']) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -196,7 +246,7 @@ class FormularioDinamicoModel
 
         if ($totalRespuestas > 0) {
             $sql = "UPDATE pou.formularios
-                    SET activo = FALSE,
+                    SET archivado = TRUE,
                         actualizado_en = CURRENT_TIMESTAMP
                     WHERE id = :id
                       AND cod_mun = :cod_mun";
@@ -227,28 +277,6 @@ class FormularioDinamicoModel
             'accion' => 'eliminado',
             'total_respuestas' => 0
         ];
-    }
-
-    /**
-     * Guarda el orden de los formularios mostrado en el portal.
-     */
-    public function guardarOrden($codMun, array $formularios)
-    {
-        $sql = "UPDATE pou.formularios
-                SET orden = :orden,
-                    actualizado_en = CURRENT_TIMESTAMP
-                WHERE id = :id
-                  AND cod_mun = :cod_mun";
-
-        $stmt = $this->conn->prepare($sql);
-
-        foreach ($formularios as $indice => $formularioId) {
-            $stmt->execute([
-                ':orden' => $indice + 1,
-                ':id' => (int)$formularioId,
-                ':cod_mun' => $codMun
-            ]);
-        }
     }
 
     /**
@@ -356,7 +384,7 @@ class FormularioDinamicoModel
      */
     private function obtenerResumen($id, $codMun)
     {
-        $sql = "SELECT id, titulo, activo
+        $sql = "SELECT id, titulo
                 FROM pou.formularios
                 WHERE id = :id
                   AND cod_mun = :cod_mun";
@@ -409,7 +437,6 @@ class FormularioDinamicoModel
                         texto_boton_online,
                         texto_boton_pdf,
                         mensaje_confirmacion,
-                        activo,
                         orden
                     )
                 VALUES
@@ -425,7 +452,6 @@ class FormularioDinamicoModel
                         :texto_boton_online,
                         :texto_boton_pdf,
                         :mensaje_confirmacion,
-                        :activo,
                         :orden
                     )
                 RETURNING id";
@@ -458,7 +484,6 @@ class FormularioDinamicoModel
                     texto_boton_online = :texto_boton_online,
                     texto_boton_pdf = :texto_boton_pdf,
                     mensaje_confirmacion = :mensaje_confirmacion,
-                    activo = :activo,
                     orden = :orden,
                     actualizado_en = CURRENT_TIMESTAMP
                 WHERE id = :id
@@ -509,8 +534,6 @@ class FormularioDinamicoModel
             ':mensaje_confirmacion' => trim(
                 $datos['mensaje_confirmacion'] ?? 'Gracias por participar.'
             ),
-            // PDO enviaba false como una cadena vacía. PostgreSQL exige un booleano válido.
-            ':activo' => !empty($datos['activo']) ? 'true' : 'false',
             ':orden' => (int)($datos['orden'] ?? 0)
         ];
     }
@@ -555,6 +578,7 @@ class FormularioDinamicoModel
                                 obligatorio,
                                 ancho,
                                 opciones,
+                                disposicion_opciones,
                                 numero,
                                 nivel,
                                 orden
@@ -568,6 +592,7 @@ class FormularioDinamicoModel
                                 :obligatorio,
                                 :ancho,
                                 CAST(:opciones AS jsonb),
+                                :disposicion_opciones,
                                 :numero,
                                 :nivel,
                                 :orden
@@ -631,6 +656,11 @@ class FormularioDinamicoModel
                 $tipo = 'texto';
             }
 
+            $disposicion = $pregunta['disposicion_opciones'] ?? 'columnas';
+            if ($tipo !== 'opcion_multiple' || !in_array($disposicion, ['columnas', 'fila', 'linea'], true)) {
+                $disposicion = 'columnas';
+            }
+
             $opciones = array_map('trim', $pregunta['opciones'] ?? []);
             $opciones = array_values(array_unique(array_diff($opciones, [''])));
 
@@ -644,6 +674,7 @@ class FormularioDinamicoModel
                     ? 'medio'
                     : 'completo',
                 ':opciones' => json_encode($opciones, JSON_UNESCAPED_UNICODE),
+                ':disposicion_opciones' => $disposicion,
                 ':numero' => mb_substr(trim((string)($pregunta['numero'] ?? '')), 0, 30),
                 ':nivel' => min(2, max(0, (int)($pregunta['nivel'] ?? 0))),
                 ':orden' => $indicePregunta + 1

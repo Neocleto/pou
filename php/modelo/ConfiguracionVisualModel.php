@@ -383,7 +383,8 @@ class ConfiguracionVisualModel
 
         // Descarta únicamente las opciones retiradas del diseño público.
         unset($contenido['accesos'], $contenido['cabecera']['ilustracion'], $contenido['cabecera']['boton_texto'],
-            $contenido['participacion']['recursos_titulo'], $contenido['pie']['ilustracion'],
+            $contenido['participacion']['recursos_titulo'], $contenido['participacion']['formularios_titulo'],
+            $contenido['participacion']['formularios_descripcion'], $contenido['pie']['ilustracion'],
             $contenido['pie']['color'], $contenido['pie']['enlaces']);
         // Solo el buzón admite decoración. El resto de bloques no guarda opciones de ilustración.
         $contenido['buzon']['mostrar_ilustracion'] = $this->normalizarBooleano(
@@ -438,8 +439,7 @@ class ConfiguracionVisualModel
         $camposEnriquecidos = [
             'descripcion',
             'introduccion',
-            'privacidad_texto',
-            'formularios_descripcion'
+            'privacidad_texto'
         ];
 
         if (in_array($claveActual, $camposEnriquecidos, true)) {

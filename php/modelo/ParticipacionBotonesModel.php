@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../includes/archivos_municipio.php';
 require_once __DIR__ . '/../includes/participacion_portal.php';
+require_once __DIR__ . '/../includes/contenido_portal.php';
 require_once __DIR__ . '/../includes/subida_documentos.php';
 // ============================================================================
 // MODELO: BOTONES DE PARTICIPACION
@@ -217,10 +218,10 @@ class ParticipacionBotonesModel
                     f.titulo AS formulario_titulo,
                     f.slug AS formulario_slug,
                     f.modalidad AS formulario_modalidad,
-                    f.pdf_url AS formulario_pdf_url,
+                    CASE WHEN f.archivado = FALSE THEN f.pdf_url END AS formulario_pdf_url,
                     f.texto_boton_online AS formulario_texto_online,
                     f.texto_boton_pdf AS formulario_texto_pdf,
-                    f.activo AS formulario_activo
+                    f.archivado AS formulario_archivado
                 FROM pou.participacion_botones b
                 LEFT JOIN pou.formularios f
                     ON f.id = b.formulario_id
@@ -255,7 +256,7 @@ class ParticipacionBotonesModel
                 && (trim($boton['archivo_url'] ?? '') !== '' || trim($boton['formulario_pdf_url'] ?? '') !== '');
             // Cada acción tiene su requisito. El PDF y la encuesta se muestran por separado.
             $boton['formulario_pendiente'] = in_array($tipo, ['formulario', 'ambos'], true)
-                && (empty($boton['formulario_activo']) || empty($boton['formulario_slug'])
+                && (booleanoPortal($boton['formulario_archivado']) || empty($boton['formulario_slug'])
                     || !in_array($boton['formulario_modalidad'], ['online', 'ambos'], true));
             $botones[] = $boton;
         }

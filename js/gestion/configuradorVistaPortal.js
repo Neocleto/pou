@@ -20,7 +20,7 @@ function aplicarCambiosEnVistaPrevia() {
     const iframe = document.getElementById('iframeVistaPreviaPortal');
     const documento = iframe.contentDocument;
 
-    if (!documento || !documento.body) {
+    if (!documento?.body?.classList.contains('portal-page')) {
         return;
     }
 
@@ -136,7 +136,6 @@ function esRutaEnriquecidaPortal(ruta) {
     return [
         'cabecera.descripcion',
         'participacion.introduccion',
-        'participacion.formularios_descripcion',
         'documentos.descripcion',
         'buzon.introduccion',
         'buzon.privacidad_texto',
@@ -245,7 +244,7 @@ function actualizarAccesosVistaPrevia(documento) {
 function accesoTieneDestinoDisponible(acceso) {
     if (acceso.tipo_destino === 'formulario') {
         return estadoPortal.formularios.some(function (formulario) {
-            return formulario.slug === acceso.destino && esEncuestaOnline(formulario);
+            return formulario.slug === acceso.destino && esEncuestaVinculable(formulario);
         });
     }
 

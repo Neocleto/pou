@@ -846,29 +846,6 @@ body.portal-page {
     grid-column: 1 / -1;
 }
 
-/* Las encuestas externas del gestor siguen conservando su diseño y enlaces. */
-.portal-page .portal-participation .portal-surveys {
-    position: relative;
-    z-index: 2;
-}
-
-.portal-page .portal-participation .portal-surveys__intro h3,
-.portal-page .portal-participation .portal-survey-card h4 {
-    color: var(--section-color, var(--pou-primary));
-}
-
-.portal-page .portal-participation .portal-survey-card__actions a {
-    color: var(--survey-color, var(--section-color, var(--pou-primary)));
-    background: color-mix(in srgb, var(--survey-color, var(--section-color, var(--pou-primary))) 7%, #fff);
-    border-color: color-mix(in srgb, var(--survey-color, var(--section-color, var(--pou-primary))) 20%, #e1e9e4);
-}
-
-.portal-page .portal-participation .portal-survey-card__actions a:hover {
-    color: #fff;
-    background: var(--survey-color, var(--section-color, var(--pou-primary)));
-    border-color: var(--survey-color, var(--section-color, var(--pou-primary)));
-}
-
 @media (max-width: 1250px) {
     .portal-page .participation-layout {
         grid-template-columns: minmax(0, 1fr);
@@ -1557,10 +1534,6 @@ body.portal-page {
         grid-template-columns: minmax(0,1fr);
     }
 
-    .portal-page .portal-survey-grid {
-        grid-template-columns: repeat(2,minmax(0,1fr));
-    }
-
 }
 
 @media (max-width: 680px) {
@@ -1593,10 +1566,6 @@ body.portal-page {
     .portal-page .portal-mailbox__intro > .portal-rich-text,
     .portal-page .portal-privacy-note { margin-left: 0; }
     .portal-page .portal-mailbox__form { grid-template-columns: minmax(0, 1fr); padding: 16px; }
-
-    .portal-page .portal-survey-grid {
-        grid-template-columns: minmax(0,1fr);
-    }
 
     .portal-page .portal-document-stages {
         grid-template-columns: minmax(0,1fr);

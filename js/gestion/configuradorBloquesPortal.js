@@ -310,7 +310,7 @@ function ajustarLienzoVistaPrevia() {
     const lienzo = document.getElementById('lienzoVistaPreviaPortal');
     const iframe = document.getElementById('iframeVistaPreviaPortal');
 
-    if (!marco || !lienzo || !iframe || iframe.classList.contains('d-none')) {
+    if (!marco?.clientWidth || !lienzo || !iframe || iframe.classList.contains('d-none')) {
         return;
     }
 
@@ -327,7 +327,12 @@ function ajustarLienzoVistaPrevia() {
     iframe.style.width = `${anchoReal}px`;
     iframe.style.height = `${altoReal}px`;
     iframe.style.transform = `scale(${escala})`;
-};
+
+    // El portal municipal solo se descarga cuando la vista puede mostrarse.
+    if (estadoPortal.configuracion.color_primario && !iframe.hasAttribute('src')) {
+        iframe.src = iframe.dataset.src;
+    }
+}
 
 function cambiarTamanoVistaPrevia (tamano) {
     tamanoVistaPrevia = anchosVistaPrevia[tamano] ? tamano : 'desktop';
@@ -348,9 +353,10 @@ function cambiarTamanoVistaPrevia (tamano) {
  */
 function navegarVistaPreviaHastaPanel(panel) {
     const iframe = document.getElementById('iframeVistaPreviaPortal');
-    const documento = iframe?.contentDocument;
+    const documento = iframe.contentDocument;
 
-    if (!documento) {
+    if (!documento?.body?.classList.contains('portal-page')) {
+        iframe.dataset.panelPendiente = panel;
         return;
     }
 
@@ -462,9 +468,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const iframe = document.getElementById('iframeVistaPreviaPortal');
     const marco = document.getElementById('marcoVistaPreviaPortal');
 
-    iframe?.addEventListener('load', function () {
-        window.setTimeout(ajustarLienzoVistaPrevia, 80);
-    });
+    iframe?.addEventListener('load', ajustarLienzoVistaPrevia);
 
     // El ancho de la columna puede cambiar sin que cambie el tamaño de la
     // ventana. Observamos el marco para recalcular la escala en ese caso.
@@ -476,5 +480,5 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     window.addEventListener('resize', ajustarLienzoVistaPrevia);
-    window.setTimeout(ajustarLienzoVistaPrevia, 250);
+    requestAnimationFrame(ajustarLienzoVistaPrevia);
 });

@@ -51,7 +51,7 @@ try {
     $faqs                 = $datos['faqs'];
     $configuracionVisual   = $datos['configuracionVisual'] ?? [];
     $accesosPublicos       = $datos['accesosPublicos'] ?? [];
-    $formulariosPublicos   = $datos['formulariosPublicos'] ?? [];
+    $slugsEncuestasOnline  = $datos['slugsEncuestasOnline'] ?? [];
     $modoPreview          = $datos['modoPreview'] ?? false;
 
     include __DIR__ . '/municipio_template.php';

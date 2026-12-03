@@ -130,7 +130,7 @@ $municipio['escudo'] = obtenerEscudoMunicipio($codMun, $municipio['escudo'] ?? '
                     <iframe
                         id="iframeVistaPreviaPortal"
                         title="Vista previa del portal público"
-                        src="php/municipio/municipio.php?cod_mun=<?= urlencode($codMun) ?>&preview=1&editor=1">
+                        data-src="php/municipio/municipio.php?cod_mun=<?= urlencode($codMun) ?>&preview=1&editor=1">
                     </iframe>
                 </div>
             </div>

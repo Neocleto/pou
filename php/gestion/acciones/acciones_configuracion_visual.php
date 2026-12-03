@@ -19,6 +19,7 @@ require_once(__DIR__ . '/../../db/conexion.php');
 require_once(__DIR__ . '/../../modelo/ConfiguracionVisualModel.php');
 require_once(__DIR__ . '/../../modelo/MunicipioModel.php');
 require_once(__DIR__ . '/../../modelo/ParticipacionBotonesModel.php');
+require_once(__DIR__ . '/../../modelo/FormularioDinamicoModel.php');
 require_once(__DIR__ . '/../../modelo/InformacionModel.php');
 require_once(__DIR__ . '/../../modelo/FasesModel.php');
 require_once(__DIR__ . '/../../modelo/DocumentosModel.php');
@@ -63,6 +64,8 @@ try {
 
     // 3. Cargamos todo lo que necesita el configurador.
     if ($accion === 'obtener') {
+        session_write_close();
+        $formularioModel = new FormularioDinamicoModel($conn);
         $municipio = $municipioModel->obtenerMunicipioPorCodigo($codMun);
         $buzonActivo = normalizarBooleanoConfigurador(
             $municipio['buzon_participacion_activo'] ?? false
@@ -80,6 +83,7 @@ try {
             'cod_mun' => $codMun,
             'configuracion' => $configuracion,
             'accesos' => $configuracionModel->obtenerAccesos($codMun),
+            'formularios' => $formularioModel->listarPorMunicipio($codMun),
             'botones_participacion' => $participacionBotonesModel->listarBotonesPorMunicipio($codMun),
             'imagenes' => [
                 'imagen_cabecera' => $municipio['imagen_cabecera'] ?? '',

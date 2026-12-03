@@ -18,10 +18,10 @@ function obtenerBotonesPlantillaParticipacion(): array
     $naranja = $colores['naranja'];
 
     return [
-        ['titulo' => 'Tríptico Informativo', 'icono' => 'book', 'color' => $corporativo, 'archivo' => ''],
-        ['titulo' => 'Guía de Participación', 'icono' => 'person-check', 'color' => $corporativo, 'archivo' => 'docs/comun/guia_participacion.pdf'],
-        ['titulo' => 'Encuesta Infantil de Participación', 'icono' => 'encuesta-infantil', 'color' => $naranja, 'archivo' => ''],
-        ['titulo' => 'Encuesta de Participación', 'icono' => 'encuesta-participacion', 'color' => $naranja, 'archivo' => ''],
+        ['titulo' => 'TRÍPTICO INFORMATIVO', 'icono' => 'book', 'color' => $corporativo, 'archivo' => ''],
+        ['titulo' => 'GUÍA DE PARTICIPACIÓN', 'icono' => 'person-check', 'color' => $corporativo, 'archivo' => 'docs/comun/guia_participacion.pdf'],
+        ['titulo' => 'ENCUESTA INFANTIL DE PARTICIPACIÓN', 'icono' => 'encuesta-infantil', 'color' => $naranja, 'archivo' => ''],
+        ['titulo' => 'ENCUESTA DE PARTICIPACIÓN', 'icono' => 'encuesta-participacion', 'color' => $naranja, 'archivo' => ''],
     ];
 }
 

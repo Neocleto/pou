@@ -342,12 +342,8 @@ function renderContenidoParticipacion() {
 
         ${crearTarjetaConfiguracion(
             'Formularios online',
-            'Diseña las preguntas y comprueba exactamente cómo se verán antes de publicarlas.',
-            `<div class="portal-config-grid portal-config-grid--one mb-3">
-                ${crearCampoTexto('Título de los formularios', 'contenido.participacion.formularios_titulo', textos.formularios_titulo || '')}
-                ${crearCampoTextoEnriquecidoContenido('Descripción de los formularios', 'contenido.participacion.formularios_descripcion', textos.formularios_descripcion || '', 3)}
-             </div>
-             <div class="portal-inline-summary">
+            'Diseña las preguntas y vincula el formulario a un botón.',
+            `<div class="portal-inline-summary">
                 <span><i class="bi bi-ui-checks-grid"></i></span>
                 <div>
                     <strong>${estadoPortal.formularios.length} formularios configurados</strong>
@@ -644,6 +640,7 @@ function crearEditorRecursoParticipacion(recurso) {
     const necesitaFormulario = tipo === 'formulario' || tipo === 'ambos';
     const necesitaPdf = tipo === 'pdf' || tipo === 'ambos';
     const formulariosDisponibles = (estadoPortal.formularios || []).filter(function (formulario) {
+        if (convertirBooleano(formulario.archivado, false)) return false;
         if (Number(formulario.id) === Number(recurso.formulario_id)) return true;
         if (necesitaFormulario) return ['online', 'ambos'].includes(formulario.modalidad);
         return Boolean(formulario.pdf_url);
@@ -695,10 +692,7 @@ function crearEditorRecursoParticipacion(recurso) {
                         String(recurso.formulario_id || ''),
                         [
                             ['', 'Selecciona un formulario'],
-                            ...formulariosDisponibles.map(function (formulario) {
-                                const estado = convertirBooleano(formulario.activo, false) ? '' : ' · borrador';
-                                return [String(formulario.id), `${formulario.titulo}${estado}`];
-                            })
+                            ...formulariosDisponibles.map(formulario => [String(formulario.id), formulario.titulo])
                         ]
                     )}
                     ${necesitaFormulario ? `<div class="portal-config-help" style="grid-column:1/-1">

@@ -424,7 +424,7 @@ function setPanelMode({ modo, boton }) {
     if (boton?.formulario_id) {
       const opcion = new Option(boton.formulario_titulo || "Encuesta vinculada", boton.formulario_id, true, true);
       opcion.dataset.pdf = boton.formulario_pdf_url || "";
-      opcion.dataset.borrador = boton.formulario_pendiente ? "1" : "0";
+      opcion.dataset.pendiente = boton.formulario_pendiente ? "1" : "0";
       selectorFormulario.add(opcion);
     }
     actualizarCamposBotonParticipacion();
@@ -470,10 +470,9 @@ async function actualizarCamposBotonParticipacion() {
       const admiteOnline = ["online", "ambos"].includes(formulario.modalidad);
       if (esOnline && !admiteOnline) continue;
       if (!esOnline && !formulario.pdf_url) continue;
-      const estado = formulario.activo ? "" : " · borrador";
-      const opcion = new Option(formulario.titulo + estado, formulario.id);
+      if (convertirBooleanoParticipacion(formulario.archivado, false)) continue;
+      const opcion = new Option(formulario.titulo, formulario.id);
       opcion.dataset.pdf = formulario.pdf_url || "";
-      opcion.dataset.borrador = formulario.activo ? "0" : "1";
       selector.add(opcion);
     }
     if (seleccionada?.value) {
@@ -709,7 +708,7 @@ async function guardarOActualizarDesdePanel() {
       formulario_pdf_url: pdfFormulario,
       documento_pendiente: necesitaDocumento && !archivoSeleccionado && !urlDocumento,
       documento_no_disponible: necesitaDocumento && !archivoSeleccionado && !urlDocumento && Boolean(archivoActual),
-      formulario_pendiente: necesitaFormulario && opcionFormulario?.dataset.borrador === "1"
+      formulario_pendiente: necesitaFormulario && opcionFormulario?.dataset.pendiente === "1"
     };
     if (boton) {
       Object.assign(boton, datosBoton);

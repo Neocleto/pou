@@ -40,9 +40,7 @@ function obtenerContenidoInicialPortal()
         'participacion' => [
             'kicker' => 'Participación ciudadana',
             // El texto se escribe en gestión o se incorpora al aplicar la plantilla.
-            'introduccion' => '',
-            'formularios_titulo' => 'Encuestas y formularios',
-            'formularios_descripcion' => 'Elige un formulario para responder online o descargar su versión imprimible.'
+            'introduccion' => ''
         ],
         'documentos' => [
             'kicker' => 'Documentación pública',

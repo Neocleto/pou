@@ -109,26 +109,28 @@ async function destruirEditoresEnriquecidos(contenedor) {
  * Al cambiar el panel del configurador aparecen campos nuevos.
  * El observador los convierte automáticamente en editores.
  */
-function observarEditoresEnriquecidos() {
+function observarEditoresEnriquecidos(panel) {
+    const selector = 'textarea[data-rich-editor="1"]';
     const observador = new MutationObserver(function (cambios) {
-        const hayNodosNuevos = cambios.some(function (cambio) {
-            return cambio.addedNodes && cambio.addedNodes.length > 0;
-        });
-
-        if (hayNodosNuevos) {
-            inicializarEditoresEnriquecidos(document);
+        for (const cambio of cambios) {
+            for (const nodo of cambio.addedNodes) {
+                if (nodo.nodeType === Node.ELEMENT_NODE && (nodo.matches(selector) || nodo.querySelector(selector))) {
+                    inicializarEditoresEnriquecidos(panel);
+                    return;
+                }
+            }
         }
     });
 
-    observador.observe(document.body, {
-        childList: true,
-        subtree: true
-    });
+    observador.observe(panel, { childList: true, subtree: true });
 }
 
 document.addEventListener('DOMContentLoaded', function () {
-    inicializarEditoresEnriquecidos(document);
-    observarEditoresEnriquecidos();
+    // El asistente inicia sus editores al mostrar el paso o el formulario de noticias.
+    const panel = document.getElementById('contenidoPanelConfigurador');
+    if (!panel) return;
+    inicializarEditoresEnriquecidos(panel);
+    observarEditoresEnriquecidos(panel);
 });
 
 window.inicializarEditoresEnriquecidos = inicializarEditoresEnriquecidos;

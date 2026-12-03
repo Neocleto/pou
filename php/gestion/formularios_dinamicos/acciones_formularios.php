@@ -11,7 +11,7 @@ exigirAccesoProyecto(!$soloLectura);
 // Gestiona:
 // - Listado y carga de formularios.
 // - Guardado del diseñador.
-// - Orden y eliminación segura.
+// - Archivo y eliminación segura.
 // - Consulta de respuestas.
 // ============================================================================
 
@@ -96,25 +96,7 @@ try {
         ]);
     }
 
-    // 6. Guardamos el orden elegido en el listado.
-    if ($accion === 'ordenar') {
-        $datos = json_decode(file_get_contents('php://input'), true);
-        $formularios = $datos['formularios'] ?? [];
-
-        if (!is_array($formularios)) {
-            throw new Exception('El orden recibido no es válido.');
-        }
-
-        $conn->beginTransaction();
-        $formularioModel->guardarOrden($codMun, $formularios);
-        $conn->commit();
-
-        responderFormularioOk([
-            'mensaje' => 'Orden actualizado correctamente.'
-        ]);
-    }
-
-    // 7. Eliminamos o archivamos para conservar respuestas existentes.
+    // 6. Eliminamos o archivamos para conservar respuestas existentes.
     if ($accion === 'eliminar') {
         $formularioId = (int)($_POST['id'] ?? 0);
 
@@ -133,7 +115,7 @@ try {
         ]);
     }
 
-    // 8. Consultamos las respuestas recibidas.
+    // 7. Consultamos las respuestas recibidas.
     if ($accion === 'respuestas') {
         $formularioId = (int)($_GET['id'] ?? 0);
         $formulario = $formularioModel->obtenerCompleto($formularioId, $codMun);

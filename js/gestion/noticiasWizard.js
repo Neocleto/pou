@@ -25,6 +25,7 @@ function initNoticiasWizard() {
   // Cuando se abre: habilitamos y ya validas solo al guardar
   elOff?.addEventListener("show.bs.offcanvas", () => {
     setFormNoticiaHabilitado(true);
+    inicializarEditoresEnriquecidos(elOff);
     bloquearWizardNoticias(true); // opcional (igual que Participación)
   });
 

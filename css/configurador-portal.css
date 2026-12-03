@@ -1139,13 +1139,22 @@ textarea {
 }
 
 .portal-form-preview-section legend {
-    display: flex;
-    gap: 11px;
-    align-items: start;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 11px;
+    align-items: center;
     width: 100%;
     margin: 0 0 18px;
     padding: 0 0 14px;
     border-bottom: 1px solid #f1e7e8;
+}
+
+.portal-form-preview-section legend:has(> span) {
+    grid-template-columns: auto minmax(0, 1fr);
+}
+
+.portal-form-preview-section legend > small {
+    grid-column: -2 / -1;
 }
 
 .portal-form-preview-section legend > span {
@@ -1196,7 +1205,7 @@ textarea {
     grid-column: 1 / -1;
 }
 
-.portal-form-preview-question > span:first-child em {
+.portal-form-preview-question [id$="_etiqueta"] em {
     color: #bd3838;
     font-style: normal;
 }
@@ -1241,10 +1250,23 @@ textarea {
     gap: 7px;
 }
 
+.portal-form-preview-options.is-full-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+}
+
+.portal-form-preview-options.is-inline {
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
 .portal-form-preview-options label {
     display: flex;
     align-items: center;
     gap: 6px;
+    min-width: 0;
+    max-width: 100%;
     padding: 6px 8px;
     background: #fff;
     border: 1px solid #d9e0e8;
@@ -1918,10 +1940,6 @@ body.portal-builder-page {
     grid-column: 1 / -1;
 }
 
-.portal-diseno-encuesta__publicacion {
-    align-self: center;
-}
-
 .portal-diseno-encuesta__espacio {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -2221,17 +2239,17 @@ textarea.portal-diseno-encuesta__campo {
     list-style: none;
 }
 
-/* El icono sigue visible. El fondo solo resalta al usar el asa. */
+/* El asa indica que el bloque se puede arrastrar hacia arriba o abajo. */
 .portal-diseno-encuesta__asa {
     display: grid;
     place-items: center;
     width: 32px;
     height: 32px;
-    color: #65748a;
+    color: #526074;
     background: transparent;
     border: 0;
     border-radius: 6px;
-    font-size: 1rem;
+    font-size: .95rem;
     cursor: grab;
 }
 
@@ -2320,6 +2338,10 @@ textarea.portal-diseno-encuesta__campo {
 .portal-diseno-encuesta__respuesta .form-check {
     padding-bottom: 8px;
     font-size: .86rem;
+}
+
+.portal-diseno-encuesta__respuesta .portal-config-field:has([data-form-options]) {
+    grid-column: 1 / -1;
 }
 
 .portal-diseno-encuesta__vacio {
@@ -2484,6 +2506,7 @@ textarea.portal-diseno-encuesta__campo {
 
 .portal-diseno-encuesta__vista {
     --vista-encuesta-superior: 60px;
+    --vista-encuesta-busqueda: 0px;
     position: sticky;
     top: var(--vista-encuesta-superior);
     min-width: 0;
@@ -2513,8 +2536,56 @@ textarea.portal-diseno-encuesta__campo {
     font-weight: 700;
 }
 
+.portal-diseno-encuesta__vista:has(.portal-diseno-encuesta__buscar) {
+    --vista-encuesta-busqueda: 46px;
+}
+
+.portal-diseno-encuesta__buscar {
+    position: relative;
+    padding: 8px 13px;
+    background: #fff;
+    border-bottom: 1px solid var(--editor-encuesta-borde);
+}
+
+.portal-diseno-encuesta__resultados {
+    position: absolute;
+    z-index: 1;
+    top: 100%;
+    inset-inline: 13px;
+    max-height: 12rem;
+    overflow: auto;
+    background: #fff;
+    box-shadow: 0 8px 18px rgba(28, 48, 74, .16);
+    padding: 4px;
+    border: 1px solid var(--editor-encuesta-borde);
+    border-radius: 6px;
+    font-size: .82rem;
+}
+
+.portal-diseno-encuesta__resultado {
+    display: block;
+    width: 100%;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--editor-encuesta-tinta);
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+
+.portal-diseno-encuesta__resultado:hover,
+.portal-diseno-encuesta__resultado:focus-visible {
+    background: var(--editor-encuesta-fondo);
+}
+
+.portal-diseno-encuesta__resultado small {
+    display: block;
+    color: #526074;
+}
+
 .portal-diseno-encuesta__vista-papel {
-    max-height: max(220px, calc(100dvh - var(--vista-encuesta-superior) - 142px));
+    max-height: max(220px, calc(100dvh - var(--vista-encuesta-superior) - var(--vista-encuesta-busqueda) - 142px));
     overflow: auto;
     overscroll-behavior: contain;
 }
@@ -2567,7 +2638,7 @@ textarea.portal-diseno-encuesta__campo {
 }
 
 .portal-diseno-encuesta__vista-papel .portal-form-preview-section legend {
-    gap: 8px;
+    column-gap: 8px;
     margin-bottom: 10px;
     padding-bottom: 8px;
 }
@@ -2575,6 +2646,25 @@ textarea.portal-diseno-encuesta__campo {
 .portal-diseno-encuesta__vista-papel .portal-form-preview-options {
     flex-wrap: wrap;
     gap: 7px;
+}
+
+.portal-form-preview-question__editar {
+    display: inline-block;
+    max-width: 100%;
+    cursor: pointer;
+    padding: 0;
+    color: #304058;
+    background: transparent;
+    border: 0;
+    font: inherit;
+    font-weight: 600;
+    text-align: start;
+}
+
+.portal-form-preview-question__editar:hover,
+.portal-form-preview-question__editar:focus-visible {
+    color: var(--form-preview-color);
+    text-decoration: underline;
 }
 
 .portal-diseno-encuesta__vista-papel .portal-form-preview-pdf {

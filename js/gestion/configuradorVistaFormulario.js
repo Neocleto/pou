@@ -11,6 +11,12 @@ let probandoFormulario = false;
 let formularioDesdeCero = false;
 let repintadoVistaEnDirecto = null;
 
+const disposicionesOpcionesFormulario = [
+    ['columnas', 'Dos columnas'],
+    ['fila', 'Una opción por fila (ancho completo)'],
+    ['linea', 'En línea (una junto a otra)']
+];
+
 // Cada fila contiene el valor de PHP, la etiqueta visible y un icono Bootstrap.
 const tiposRespuestaFormulario = [
     ['texto', 'Texto corto', 'input-cursor-text'],
@@ -79,7 +85,7 @@ function renderEditorFormulario(ajustesAbiertos = false) {
             <div class="portal-diseno-encuesta__espacio">
                 ${online && !probandoFormulario ? crearPaletaFormulario() : ''}
                 <div id="lienzoEditorFormulario" class="portal-diseno-encuesta__lienzo"></div>
-                ${probandoFormulario ? '' : crearPanelVistaEnDirectoFormulario()}
+                ${probandoFormulario ? '' : crearPanelVistaEnDirectoFormulario(online)}
             </div>
         </section>`;
 
@@ -133,7 +139,7 @@ function crearElementoPaletaFormulario(tipo, etiqueta, icono) {
     return `<button type="button" class="portal-paleta-encuesta__elemento ${tipo === 'apartado' ? 'es-apartado' : ''}"
             draggable="true" data-arrastrar-tipo="${tipo}" data-action="add-form-palette">
         <i class="bi bi-${icono}" aria-hidden="true"></i><span>${etiqueta}</span>
-        <i class="bi bi-grip-vertical" aria-hidden="true"></i>
+        <i class="bi bi-arrow-down-up" aria-hidden="true"></i>
     </button>`;
 }
 
@@ -174,6 +180,8 @@ function renderizarLienzoFormulario() {
     }
     actualizarDestinoPaletaFormulario();
     renderizarVistaEnDirectoFormulario();
+    const buscador = document.getElementById('buscarPreguntaFormulario');
+    if (buscador?.value) buscarPreguntasFormulario(buscador.value);
 
     const prueba = lienzo.querySelector('[data-prueba-formulario]');
     if (prueba) {
@@ -188,13 +196,21 @@ function renderizarLienzoFormulario() {
     }
 }
 
-function crearPanelVistaEnDirectoFormulario() {
+function crearPanelVistaEnDirectoFormulario(online) {
     return `<section class="portal-diseno-encuesta__vista" aria-labelledby="tituloVistaEnDirectoFormulario">
         <div class="portal-diseno-encuesta__vista-barra">
             <h2 id="tituloVistaEnDirectoFormulario" tabindex="-1">Vista en directo</h2>
             <button type="button" class="btn btn-link btn-sm portal-diseno-encuesta__salto-vista"
                     data-action="back-from-form-live-preview">Volver al editor</button>
         </div>
+        ${online ? `
+            <div class="portal-diseno-encuesta__buscar" id="buscadorPreguntasFormulario">
+                <label class="visually-hidden" for="buscarPreguntaFormulario">Buscar pregunta</label>
+                <input type="search" class="form-control form-control-sm" id="buscarPreguntaFormulario"
+                    placeholder="Buscar pregunta…" aria-controls="resultadosPreguntasFormulario" autocomplete="off">
+                <div id="resultadosPreguntasFormulario" class="portal-diseno-encuesta__resultados" hidden></div>
+                <span id="avisoBusquedaPreguntasFormulario" class="visually-hidden" role="status"></span>
+            </div>` : ''}
         <div class="portal-diseno-encuesta__vista-papel" id="vistaEnDirectoFormulario"
              tabindex="0" role="region" aria-label="Contenido de la vista en directo"></div>
     </section>`;
@@ -227,6 +243,48 @@ function renderizarVistaEnDirectoFormulario() {
             </div>
         </div>`;
     vista.scrollTop = posicion;
+}
+
+/** Busca por enunciado o número. Las tildes no afectan a la búsqueda. */
+function buscarPreguntasFormulario(texto) {
+    const resultados = document.getElementById('resultadosPreguntasFormulario');
+    const aviso = document.getElementById('avisoBusquedaPreguntasFormulario');
+    const consulta = normalizarBusquedaPreguntasFormulario(texto);
+    resultados.hidden = consulta === '';
+    resultados.replaceChildren();
+    aviso.textContent = '';
+    if (!consulta) return;
+
+    const coincidencias = [];
+    const palabras = consulta.split(/\s+/);
+    const apartados = estadoPortal.formularioActual.secciones;
+    for (const [indiceApartado, apartado] of apartados.entries()) {
+        for (const [indicePregunta, pregunta] of apartado.preguntas.entries()) {
+            const etiqueta = [pregunta.numero, pregunta.enunciado].filter(Boolean).join(' ');
+            const normalizado = normalizarBusquedaPreguntasFormulario(etiqueta);
+            if (palabras.every(palabra => normalizado.includes(palabra))) {
+                coincidencias.push({ indiceApartado, indicePregunta, etiqueta, apartado: apartado.titulo });
+            }
+        }
+    }
+
+    aviso.textContent = coincidencias.length + (coincidencias.length === 1 ? ' pregunta encontrada.' : ' preguntas encontradas.');
+    if (!coincidencias.length) {
+        resultados.textContent = 'No se encontraron preguntas.';
+        return;
+    }
+
+    resultados.innerHTML = coincidencias.map(function (pregunta) {
+        return `<button type="button" class="portal-diseno-encuesta__resultado"
+                data-action="edit-live-question" data-ruta-pregunta="${pregunta.indiceApartado}.${pregunta.indicePregunta}">
+            <strong>${escaparHtml(pregunta.etiqueta)}</strong>
+            <small>${escaparHtml(pregunta.apartado || 'Apartado sin título')}</small>
+        </button>`;
+    }).join('');
+}
+
+function normalizarBusquedaPreguntasFormulario(texto) {
+    return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
 
 /**
@@ -420,6 +478,10 @@ function crearPreguntaLienzo(pregunta, apartado, indice) {
                     <input class="form-check-input" type="checkbox" data-form-field="${ruta}.obligatorio" ${pregunta.obligatorio ? 'checked' : ''}>
                     Obligatoria
                 </label>
+                ${pregunta.tipo === 'opcion_multiple' ? crearCampoSeleccionFormulario(
+                    'Disposición de las casillas', ruta + '.disposicion_opciones',
+                    pregunta.disposicion_opciones, disposicionesOpcionesFormulario
+                ) : ''}
                 ${tipoRespuestaConOpciones(pregunta.tipo) ? crearTextareaFormulario(
                     'Opciones (una por línea)', ruta + '.opciones', pregunta.opciones.join('\n'), 3, 'data-form-options'
                 ) : ''}
@@ -435,7 +497,7 @@ function crearAsaFormulario(apartado, indice, nivel) {
     return `<button type="button" class="portal-diseno-encuesta__asa" data-action="form-block-menu"
             draggable="true" ${marca} data-arrastrar-apartado="${apartado}" data-arrastrar-indice="${indice}"
             aria-label="Mover ${nombre}" title="Arrastra o pulsa para mover">
-        <i class="bi bi-grip-vertical" aria-hidden="true"></i>
+        <i class="bi bi-arrow-down-up" aria-hidden="true"></i>
     </button>`;
 }
 
@@ -554,10 +616,8 @@ function crearSeccionVistaFormulario(seccion, indiceSeccion, interactivo) {
     return `<fieldset class="portal-form-preview-section" data-vista-apartado="${indiceSeccion}" style="--nivel-encuesta:${nivel}">
         <legend>
             ${seccion.numero || nivel === 0 ? `<span>${escaparHtml(seccion.numero || String(indiceSeccion + 1))}</span>` : ''}
-            <div>
-                <strong>${escaparHtml(seccion.titulo || 'Apartado sin título')}</strong>
-                ${seccion.descripcion ? `<small>${escaparHtml(seccion.descripcion)}</small>` : ''}
-            </div>
+            <strong>${escaparHtml(seccion.titulo || 'Apartado sin título')}</strong>
+            ${seccion.descripcion ? `<small>${escaparHtml(seccion.descripcion)}</small>` : ''}
         </legend>
         <div class="portal-form-preview-grid">
             ${preguntas || '<p class="portal-form-preview-section-empty">Este apartado todavía no tiene preguntas.</p>'}
@@ -570,13 +630,19 @@ function crearPreguntaVistaFormulario(pregunta, indiceSeccion, indicePregunta, i
     const nombre = `preview_${indiceSeccion}_${indicePregunta}`;
     const numero = String(pregunta.numero || '').trim();
     const control = crearControlVistaFormulario(pregunta, nombre);
-    return `<div class="portal-form-preview-question ${ancho}" data-vista-pregunta="${indiceSeccion}.${indicePregunta}"
+    const ruta = `${indiceSeccion}.${indicePregunta}`;
+    const etiqueta = escaparHtml(numero ? numero + (/[.)]$/.test(numero) ? ' ' : '. ') : '')
+        + escaparHtml(pregunta.enunciado || 'Pregunta sin enunciado')
+        + (pregunta.obligatorio ? ' <em>*</em>' : '');
+    return `<div class="portal-form-preview-question ${ancho}" data-vista-pregunta="${ruta}"
             style="--nivel-encuesta:${nivelBloqueFormulario(pregunta)}">
-        <span id="${nombre}_etiqueta">
-            ${numero ? escaparHtml(numero) + (/[.)]$/.test(numero) ? ' ' : '. ') : ''}
-            ${escaparHtml(pregunta.enunciado || 'Pregunta sin enunciado')}
-            ${pregunta.obligatorio ? '<em>*</em>' : ''}
-        </span>
+        ${interactivo ? `<span id="${nombre}_etiqueta">${etiqueta}</span>` : `
+            <button type="button" class="portal-form-preview-question__editar"
+                data-action="edit-live-question" data-ruta-pregunta="${ruta}"
+                aria-labelledby="${nombre}_accion ${nombre}_etiqueta">
+                <span class="visually-hidden" id="${nombre}_accion">Editar pregunta</span>
+                <span id="${nombre}_etiqueta">${etiqueta}</span>
+            </button>`}
         ${pregunta.ayuda ? `<small>${escaparHtml(pregunta.ayuda)}</small>` : ''}
         ${interactivo ? control : `<div inert>${control}</div>`}
         ${interactivo ? '<small class="form-public-field__error" data-error-grupo aria-live="polite"></small>' : ''}
@@ -610,7 +676,9 @@ function crearControlVistaFormulario(pregunta, nombre) {
     if (['si_no', 'opcion_unica', 'opcion_multiple'].includes(pregunta.tipo)) {
         const multiple = pregunta.tipo === 'opcion_multiple';
         const tipo = multiple ? 'checkbox' : 'radio';
-        const distribucion = pregunta.tipo === 'si_no' ? '' : 'is-grid';
+        let distribucion = pregunta.tipo === 'si_no' ? '' : 'is-grid';
+        if (multiple && pregunta.disposicion_opciones === 'fila') distribucion = 'is-full-row';
+        if (multiple && pregunta.disposicion_opciones === 'linea') distribucion = 'is-inline';
         return `
             <div class="portal-form-preview-options ${distribucion}" role="group" aria-labelledby="${nombre}_etiqueta"
                 ${multiple && requerido ? 'data-required-group="true"' : ''}>

@@ -104,27 +104,25 @@ function configurarEventosGenerales() {
     });
 
     iframe.addEventListener('load', function () {
-        // Esperamos un instante para que el portal termine su animación de carga.
-        window.setTimeout(aplicarCambiosEnVistaPrevia, 220);
+        aplicarCambiosEnVistaPrevia();
+        if (iframe.dataset.panelPendiente) {
+            navegarVistaPreviaHastaPanel(iframe.dataset.panelPendiente);
+            delete iframe.dataset.panelPendiente;
+        }
     });
 }
 
 /**
- * Carga en paralelo la configuración visual y los formularios del municipio.
+ * Carga la configuración visual y los formularios en una sola petición.
  */
 async function cargarDatosConfigurador() {
     const cargaActual = ++identificadorCargaConfigurador;
     mostrarCargandoConfigurador(true);
 
     try {
-        const [datosVisuales, datosFormularios] = await Promise.all([
-            solicitarJson(
-                `php/gestion/acciones/acciones_configuracion_visual.php?accion=obtener&cod_mun=${encodeURIComponent(estadoPortal.codMun)}`
-            ),
-            solicitarJson(
-                `php/gestion/formularios_dinamicos/acciones_formularios.php?accion=listar&cod_mun=${encodeURIComponent(estadoPortal.codMun)}`
-            )
-        ]);
+        const datosVisuales = await solicitarJson(
+            `php/gestion/acciones/acciones_configuracion_visual.php?accion=obtener&cod_mun=${encodeURIComponent(estadoPortal.codMun)}`
+        );
 
         // Si el usuario ha cambiado de municipio o la página ha iniciado otra
         // carga, ignoramos una respuesta anterior para no mezclar datos.
@@ -136,21 +134,16 @@ async function cargarDatosConfigurador() {
             throw new Error('La respuesta pertenece a otro municipio. Recarga el configurador.');
         }
 
-        if (datosFormularios.cod_mun && String(datosFormularios.cod_mun) !== estadoPortal.codMun) {
-            throw new Error('Los formularios recibidos pertenecen a otro municipio. Recarga el configurador.');
-        }
-
-        estadoPortal.formularios = normalizarIconosDatosPortal(datosFormularios.formularios || []);
         prepararConfiguracionVisual(datosVisuales);
 
-        renderMenuConfigurador();
         mostrarPanelConfigurador(estadoPortal.panelActual);
         marcarCambios(false);
+        ajustarLienzoVistaPrevia();
         programarVistaPrevia();
     } catch (error) {
         Swal.fire('No se pudo abrir el configurador', error.message, 'error');
     } finally {
-        mostrarCargandoConfigurador(false);
+        if (cargaActual === identificadorCargaConfigurador) mostrarCargandoConfigurador(false);
     }
 }
 
@@ -159,6 +152,7 @@ async function cargarDatosConfigurador() {
  */
 function prepararConfiguracionVisual(datos) {
     datos = normalizarIconosDatosPortal(datos);
+    estadoPortal.formularios = datos.formularios || [];
     const configuracion = { ...datosInicialesPortal.valores_iniciales, ...(datos.configuracion || {}) };
 
     estadoPortal.configuracion = {
@@ -367,9 +361,7 @@ function gestionarClickMenu(evento) {
 
     if (botonPanel) {
         mostrarPanelConfigurador(botonPanel.dataset.panel);
-        window.setTimeout(function () {
-            navegarVistaPreviaHastaPanel(botonPanel.dataset.panel);
-        }, 80);
+        navegarVistaPreviaHastaPanel(botonPanel.dataset.panel);
     }
 }
 
@@ -583,7 +575,7 @@ function gestionarCambioContenido(evento) {
 
             if (acceso) {
                 if (acceso.tipo_destino === 'seccion') acceso.destino = '#informacion';
-                if (acceso.tipo_destino === 'formulario') acceso.destino = estadoPortal.formularios.find(esEncuestaOnline)?.slug || '';
+                if (acceso.tipo_destino === 'formulario') acceso.destino = estadoPortal.formularios.find(esEncuestaVinculable)?.slug || '';
                 if (acceso.tipo_destino === 'url') acceso.destino = 'https://';
             }
 
@@ -1086,6 +1078,8 @@ async function subirImagenPortal(tipo, archivo) {
  */
 function recargarIframePortal() {
     const iframe = document.getElementById('iframeVistaPreviaPortal');
+    // Si la vista está pendiente de abrir, su primera carga ya leerá los cambios.
+    if (!iframe.hasAttribute('src')) return;
     const posicionHorizontal = iframe.contentWindow?.scrollX || 0;
     const posicionVertical = iframe.contentWindow?.scrollY || 0;
     const url = new URL(iframe.src, window.location.href);
@@ -1234,7 +1228,7 @@ function crearCampoDestinoAcceso(acceso, indice) {
     }
 
     if (tipo === 'formulario') {
-        const formularios = estadoPortal.formularios.filter(esEncuestaOnline);
+        const formularios = estadoPortal.formularios.filter(esEncuestaVinculable);
 
         return `
             <div class="portal-config-field">
@@ -1617,6 +1611,10 @@ window.addEventListener('beforeunload', function (evento) {
 
 function esEncuestaOnline(formulario) {
     return ['online', 'ambos'].includes(formulario.modalidad);
+}
+
+function esEncuestaVinculable(formulario) {
+    return esEncuestaOnline(formulario) && !convertirBooleano(formulario.archivado, false);
 }
 
 // El configurador siempre abre la encuesta como prueba, también si el municipio no está publicado.

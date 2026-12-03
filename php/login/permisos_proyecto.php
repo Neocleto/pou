@@ -95,12 +95,13 @@ function validarSesionProyecto($comprobarExpiracion = true)
         // Una petición nueva siempre vuelve a comprobar la base de datos.
         static $permisosConsultados = [];
         if (!array_key_exists((string)$usuarioId, $permisosConsultados)) {
-            $permisosConsultados[(string)$usuarioId] = obtenerPermisoProyecto($conn, $usuarioId);
+            $permiso = obtenerPermisoProyecto($conn, $usuarioId);
+            if ($permiso !== null && $permiso !== 'E' && esSuperusuarioProyecto($conn, $usuarioId)) {
+                $permiso = 'E';
+            }
+            $permisosConsultados[(string)$usuarioId] = $permiso;
         }
         $permiso = $permisosConsultados[(string)$usuarioId];
-        if ($permiso !== null && esSuperusuarioProyecto($conn, $usuarioId)) {
-            $permiso = 'E';
-        }
     } catch (Throwable $error) {
         error_log('Acceso ' . PROYECTO_ACCESO . ': ' . $error->getMessage());
         return ['success' => false, 'status' => 'error', 'http' => 503,
