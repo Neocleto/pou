@@ -28,7 +28,7 @@ function renderPanelFormularios() {
         return `
             <article class="portal-form-list__item" data-form-id="${Number(formulario.id)}">
                 ${formulario.icono ? `
-                    <span class="portal-form-list__icon" style="--form-color:${escaparHtml(formulario.color || estadoPortal.configuracion.color_primario || '#540000')}">
+                    <span class="portal-form-list__icon" style="--form-color:${escaparHtml(obtenerColorEncuesta(formulario))}">
                         <i class="bi bi-${escaparHtml(formulario.icono)}"></i>
                     </span>` : ''}
                 <span class="portal-form-list__copy">
@@ -130,9 +130,18 @@ async function importarEncuestaDesdePdf(selector) {
     }
 }
 
-/**
- * Crea la estructura mínima de un formulario nuevo.
- */
+// Se guarda el color original para indicar que la encuesta sigue al portal.
+function obtenerColorEncuesta(formulario) {
+    const original = datosInicialesPortal.valores_iniciales.color_primario;
+    if (esColorPortal(formulario.color) && formulario.color.toLowerCase() !== original.toLowerCase()) {
+        return formulario.color;
+    }
+
+    const colorPortal = estadoPortal.configuracion.color_primario;
+    return esColorPortal(colorPortal) ? colorPortal : original;
+}
+
+/** Crea la estructura mínima de un formulario nuevo. */
 function crearFormularioVacioPortal() {
     return {
         id: null,
@@ -140,7 +149,7 @@ function crearFormularioVacioPortal() {
         descripcion: '',
         slug: '',
         icono: 'clipboard-check',
-        color: estadoPortal.configuracion.color_primario || '#540000',
+        color: datosInicialesPortal.valores_iniciales.color_primario,
         modalidad: 'online',
         pdf_url: '',
         texto_boton_online: 'Realizar encuesta online',
@@ -261,8 +270,12 @@ function crearDatosFormulario(formulario) {
             <details class="portal-config-advanced mt-3">
                 <summary><span>Más opciones del formulario</span><i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
                 <div class="portal-config-grid portal-config-advanced__body">
-                    ${crearSelectorColorPortal('Color de la encuesta', 'data-form-field', 'color',
-                        formulario.color || estadoPortal.configuracion.color_primario || '#540000')}
+                    <div>
+                        ${crearSelectorColorPortal('Color de la encuesta', 'data-form-field', 'color', obtenerColorEncuesta(formulario))}
+                        <button type="button" class="btn btn-link btn-sm px-0" data-action="inherit-form-color">
+                            Usar el color del portal
+                        </button>
+                    </div>
                     ${crearCampoIcono('Icono de la encuesta', 'icono', formulario.icono ?? 'clipboard-check', 'data-form-field')}
                     ${online ? crearCampoTextoFormulario('Texto del botón online', 'texto_boton_online', formulario.texto_boton_online) : ''}
                     ${pdf ? crearCampoTextoFormulario('Texto del botón PDF', 'texto_boton_pdf', formulario.texto_boton_pdf) : ''}
@@ -299,6 +312,19 @@ function ejecutarAccionFormulario(boton) {
         case 'save-form':
             guardarFormularioPortal();
             break;
+        case 'inherit-form-color': {
+            const formulario = estadoPortal.formularioActual;
+            const original = datosInicialesPortal.valores_iniciales.color_primario;
+            if (formulario.color === original) break;
+
+            formulario.color = original;
+            const campo = document.getElementById('color_data-form-field_color');
+            campo.value = obtenerColorEncuesta(formulario);
+            actualizarMuestraColorPortal(campo);
+            actualizarColorVistaFormulario(formulario);
+            marcarCambios(true, 'formulario');
+            break;
+        }
         case 'upload-form-pdf':
             document.querySelector('[data-form-pdf-input]')?.click();
             break;
@@ -536,13 +562,18 @@ function gestionarCambioFormulario(evento) {
     } else if (ruta === 'icono' && formularioDesdeCero) {
         renderizarLienzoFormulario();
     } else if (ruta === 'color') {
-        document.querySelector('#lienzoEditorFormulario .portal-form-preview-page').style.setProperty('--form-preview-color', valor);
-        programarVistaEnDirectoFormulario();
+        actualizarColorVistaFormulario(formulario);
     } else {
         actualizarTextoLienzoFormulario(campo, ruta, valor);
         programarVistaEnDirectoFormulario();
     }
     return true;
+}
+
+function actualizarColorVistaFormulario(formulario) {
+    const papel = document.querySelector('#lienzoEditorFormulario .portal-form-preview-page');
+    papel?.style.setProperty('--form-preview-color', obtenerColorEncuesta(formulario));
+    programarVistaEnDirectoFormulario();
 }
 
 function actualizarTextoLienzoFormulario(campo, ruta, valor) {

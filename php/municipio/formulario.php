@@ -42,11 +42,24 @@ if (
     !$formulario
     || !$municipio
     || !in_array($formulario['modalidad'], ['online', 'ambos'], true)
-    || (!$esPreview && !$formularioModel->tieneBotonVisible($formulario))
 ) {
     http_response_code(404);
     exit('El formulario no está disponible.');
 }
+
+$configuracion = (new ConfiguracionVisualModel($conn))->obtenerPorMunicipio($codMun);
+if (!$esPreview && !$formularioModel->tieneBotonVisible($formulario, $configuracion)) {
+    http_response_code(404);
+    exit('El formulario no está disponible.');
+}
+
+$colorPortal = $configuracion['color_primario'] ?? null;
+// El borrador del configurador solo se puede utilizar en una vista de gestión autorizada.
+$colorVistaPrevia = $_GET['color_portal'] ?? null;
+if ($esPreview && is_string($colorVistaPrevia) && preg_match('/^#[0-9a-f]{6}$/iD', $colorVistaPrevia)) {
+    $colorPortal = $colorVistaPrevia;
+}
+$colorEncuesta = resolverColorEncuesta($formulario['color'] ?? null, $colorPortal);
 
 $urlPrivacidad = trim((string)($municipio['politica_privacidad_url'] ?? ''));
 $urlPdf = resolverArchivoParticipacion($formulario['pdf_url'] ?? '', $codMun);
@@ -73,13 +86,13 @@ function escaparAtributo($valor)
     <link rel="icon" href="images/favicon.ico" type="image/x-icon">
     <link rel="stylesheet" href="lib/bootstrap/css/bootstrap@5.3.0.min.css">
     <link rel="stylesheet" href="lib/bootstrap/css/bootstrap-icons.css">
-    <link rel="stylesheet" href="css/formulario-publico.css?v=<?= filemtime(__DIR__ . '/../../css/formulario-publico.css') ?>">
-    <link rel="stylesheet" href="css/formulario-cabecera.css?v=<?= filemtime(__DIR__ . '/../../css/formulario-cabecera.css') ?>">
+    <link rel="stylesheet" href="css/formulario-publico.css?v=tema-encuesta-5-<?= filemtime(__DIR__ . '/../../css/formulario-publico.css') ?>">
+    <link rel="stylesheet" href="css/formulario-cabecera.css?v=tema-encuesta-5-<?= filemtime(__DIR__ . '/../../css/formulario-cabecera.css') ?>">
     <link rel="stylesheet" href="css/tema-pou.css">
 </head>
 <body
     class="form-public-page form-public-loading"
-    style="--form-color:<?= escaparAtributo($formulario['color']) ?>;">
+    style="--form-color:<?= escaparAtributo($colorEncuesta) ?>;">
 
     <!-- Capa inicial para evitar parpadeos durante la carga. -->
     <div class="form-public-loader" id="formPublicLoader" aria-hidden="true">
@@ -138,7 +151,7 @@ function escaparAtributo($valor)
         </section>
 
         <?php if ($esPreview): ?>
-            <p class="alert alert-info mt-3">Vista previa de gestión. Puedes rellenar y probar el formulario sin registrar respuestas.</p>
+            <p class="alert form-public-preview-notice mt-3">Vista previa de gestión. Puedes rellenar y probar el formulario sin registrar respuestas.</p>
         <?php endif; ?>
 
         <!-- Formulario generado dinámicamente. En vista previa el POST tampoco apunta al registro real. -->

@@ -125,7 +125,7 @@ class FormularioDinamicoModel
      * La encuesta se puede abrir y responder cuando tiene un botón visible.
      * Se comprueban tanto las tarjetas de participación como los accesos rápidos.
      */
-    public function tieneBotonVisible(array $formulario): bool
+    public function tieneBotonVisible(array $formulario, ?array $configuracion = null): bool
     {
         if (booleanoPortal($formulario['archivado'])) {
             return false;
@@ -133,7 +133,7 @@ class FormularioDinamicoModel
 
         $codMun = $formulario['cod_mun'];
         $configModel = new ConfiguracionVisualModel($this->conn);
-        $configuracion = $configModel->obtenerPorMunicipio($codMun);
+        $configuracion = $configuracion ?? $configModel->obtenerPorMunicipio($codMun);
         $secciones = array_column($configuracion['secciones_portal'], null, 'id');
 
         if (booleanoPortal($secciones['participacion']['visible'] ?? true)) {
@@ -510,8 +510,8 @@ class FormularioDinamicoModel
     {
         $color = $datos['color'] ?? '';
 
-        if (!preg_match('/^#[0-9a-fA-F]{6}$/', $color)) {
-            $color = '#540000';
+        if (!is_string($color) || !preg_match('/^#[0-9a-fA-F]{6}$/D', $color)) {
+            $color = obtenerConfiguracionInicialPortal()['color_primario'];
         }
 
         return [

@@ -1,6 +1,25 @@
 <?php
 require_once __DIR__ . '/valores_portal.php';
 
+/**
+ * El color original del proyecto identifica las encuestas que siguen al portal.
+ * Así también se actualizan las encuestas antiguas que dejaron el color por defecto.
+ */
+function resolverColorEncuesta($colorEncuesta, $colorPortal): string
+{
+    $predeterminado = obtenerConfiguracionInicialPortal()['color_primario'];
+    $patron = '/^#[0-9a-f]{6}$/iD';
+
+    if (is_string($colorEncuesta) && preg_match($patron, $colorEncuesta)
+        && strcasecmp($colorEncuesta, $predeterminado) !== 0) {
+        return $colorEncuesta;
+    }
+
+    return is_string($colorPortal) && preg_match($patron, $colorPortal)
+        ? $colorPortal
+        : $predeterminado;
+}
+
 /** Colores predefinidos que comparten la plantilla y el editor del asistente. */
 function obtenerColoresParticipacion(): array
 {

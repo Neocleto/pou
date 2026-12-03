@@ -21,20 +21,12 @@
     font-weight: 600;
 }
 
-:root {
-    --form-primary: #540000;
-    --form-blue: #930f1b;
-    --form-text: #502d30;
-    --form-muted: #6d788a;
-    --form-border: #ecdcdd;
-    --form-background: #fbf5f6;
-}
-
 * {
     box-sizing: border-box;
 }
 
 body.form-public-page {
+    --form-color: #540000;
     min-height: 100vh;
     margin: 0;
     display: flex;
@@ -60,7 +52,7 @@ body.form-public-page {
     z-index: 3000;
     display: grid;
     place-items: center;
-    color: var(--form-blue);
+    color: var(--form-accent);
     background: #ffffff;
     transition: opacity 0.18s ease, visibility 0.18s ease;
 }
@@ -82,8 +74,8 @@ body.form-public-page {
 
 .form-public-header {
     background: #ffffff;
-    border-top: 5px solid var(--form-primary);
-    border-bottom: 1px solid #eee2e3;
+    border-top: 5px solid var(--form-color);
+    border-bottom: 1px solid var(--form-border);
 }
 
 .form-public-header__inner {
@@ -93,7 +85,7 @@ body.form-public-page {
     min-height: 86px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    --encuesta-color-municipio: var(--form-primary);
+    --encuesta-color-municipio: var(--form-accent);
     --encuesta-ancho-diputacion: 235px;
     align-items: center;
     gap: 24px;
@@ -105,9 +97,9 @@ body.form-public-page {
     align-items: center;
     gap: 7px;
     padding: 0 13px;
-    color: var(--form-blue);
+    color: var(--form-accent);
     background: #ffffff;
-    border: 1px solid #dcb7ba;
+    border: 1px solid var(--form-border);
     border-radius: 8px;
     text-decoration: none;
     font-weight: 500;
@@ -115,8 +107,8 @@ body.form-public-page {
 
 .form-public-back:hover {
     color: #ffffff;
-    background: var(--form-blue);
-    border-color: var(--form-blue);
+    background: var(--form-accent);
+    border-color: var(--form-accent);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -134,7 +126,7 @@ body.form-public-page {
     align-items: center;
     gap: 18px;
     padding: 25px 27px;
-    color: #ffffff;
+    color: var(--form-intro-text);
     background: var(--form-color);
     border-radius: 14px;
     box-shadow: 0 10px 24px color-mix(in srgb, var(--form-color) 18%, transparent);
@@ -145,7 +137,7 @@ body.form-public-page {
     height: 60px;
     display: grid;
     place-items: center;
-    background: rgba(255, 255, 255, 0.15);
+    background: color-mix(in srgb, var(--form-intro-text) 15%, transparent);
     border-radius: 13px;
     font-size: 1.65rem;
 }
@@ -174,22 +166,28 @@ body.form-public-page {
     align-items: center;
     gap: 8px;
     padding: 0 14px;
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.10);
-    border: 1px solid rgba(255, 255, 255, 0.58);
+    color: var(--form-intro-text);
+    background: color-mix(in srgb, var(--form-intro-text) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--form-intro-text) 58%, transparent);
     border-radius: 8px;
     text-decoration: none;
     white-space: nowrap;
 }
 
 .form-public-pdf:hover {
-    color: var(--form-color);
+    color: var(--form-accent);
     background: #ffffff;
 }
 
 /* -------------------------------------------------------------------------- */
 /* Apartados y preguntas                                                      */
 /* -------------------------------------------------------------------------- */
+
+.form-public-preview-notice {
+    color: var(--form-accent);
+    background: color-mix(in srgb, var(--form-color) 10%, white);
+    border-color: var(--form-border);
+}
 
 .form-public-form {
     margin-top: 18px;
@@ -201,7 +199,7 @@ body.form-public-page {
     background: #ffffff;
     border: 1px solid var(--form-border);
     border-radius: 13px;
-    box-shadow: 0 5px 16px rgba(74, 30, 34, 0.04);
+    box-shadow: 0 5px 16px color-mix(in srgb, var(--form-color) 4%, transparent);
 }
 
 .form-public-section__heading {
@@ -222,14 +220,14 @@ body.form-public-page {
     display: grid;
     place-items: center;
     color: #ffffff;
-    background: var(--form-color);
+    background: var(--form-accent);
     border-radius: 50%;
     font-weight: 600;
 }
 
 .form-public-section :is(h2, h3, h4) {
     margin: 0;
-    color: #66272d;
+    color: var(--form-accent);
     font-size: 1.35rem;
     font-weight: 600;
 }
@@ -257,7 +255,7 @@ body.form-public-page {
 }
 
 .form-public-field__label {
-    color: #5b3538;
+    color: var(--form-text);
     font-weight: 500;
 }
 
@@ -266,7 +264,7 @@ body.form-public-page {
 }
 
 .form-public-field small {
-    color: #97797c;
+    color: var(--form-muted);
 }
 
 .form-public-field input[type="text"],
@@ -277,9 +275,9 @@ body.form-public-page {
     width: 100%;
     min-height: 44px;
     padding: 10px 12px;
-    color: #4e2f32;
+    color: var(--form-text);
     background: #ffffff;
-    border: 1px solid #e8d3d5;
+    border: 1px solid var(--form-border);
     border-radius: 8px;
     font: inherit;
     font-weight: 400;
@@ -294,7 +292,7 @@ body.form-public-page {
 .form-public-field input:focus,
 .form-public-field textarea:focus,
 .form-public-field select:focus {
-    border-color: var(--form-color);
+    border-color: var(--form-accent);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--form-color) 11%, transparent);
 }
 
@@ -327,14 +325,19 @@ body.form-public-page {
     align-items: center;
     gap: 8px;
     padding: 9px 12px;
-    color: #613f42;
+    color: var(--form-text);
     background: #ffffff;
-    border: 1px solid #e9d9da;
+    border: 1px solid var(--form-border);
     border-radius: 8px;
     cursor: pointer;
 }
 
-.form-public-options label:hover {
+.form-public-options input {
+    accent-color: var(--form-accent);
+}
+
+.form-public-options label:hover,
+.form-public-options label:has(input:checked) {
     border-color: color-mix(in srgb, var(--form-color) 55%, #ffffff);
     background: color-mix(in srgb, var(--form-color) 3%, #ffffff);
 }
@@ -368,7 +371,7 @@ body.form-public-page {
 
 .form-public-actions p {
     margin: 0;
-    color: #957376;
+    color: var(--form-muted);
 }
 
 .form-public-actions button {
@@ -378,7 +381,7 @@ body.form-public-page {
     gap: 8px;
     padding: 0 18px;
     color: #ffffff;
-    background: var(--form-color);
+    background: var(--form-accent);
     border: 0;
     border-radius: 8px;
     font: inherit;
@@ -413,7 +416,7 @@ body.form-public-page {
 
 .form-public-footer {
     color: #ffffff;
-    background: #540000;
+    background: var(--form-accent);
 }
 
 .form-public-footer__inner {
@@ -512,7 +515,7 @@ body.form-public-page {
     margin: 20px 0 0;
     padding: clamp(20px, 4vw, 38px);
     background: #fff;
-    border: 1px solid #dfe6ee;
+    border: 1px solid var(--form-border);
     border-radius: 14px;
 }
 .form-public-confirmation__icon {
@@ -525,10 +528,12 @@ body.form-public-page {
     gap: 10px;
 }
 .form-public-confirmation .btn-primary {
-    --bs-btn-bg: var(--form-color);
-    --bs-btn-border-color: var(--form-color);
-    --bs-btn-hover-bg: var(--form-primary);
-    --bs-btn-hover-border-color: var(--form-primary);
+    --bs-btn-bg: var(--form-accent);
+    --bs-btn-border-color: var(--form-accent);
+    --bs-btn-hover-bg: var(--form-accent-hover);
+    --bs-btn-hover-border-color: var(--form-accent-hover);
+    --bs-btn-active-bg: var(--form-accent-hover);
+    --bs-btn-active-border-color: var(--form-accent-hover);
 }
 
 /* La sangría permite distinguir subapartados y preguntas de seguimiento. */

@@ -1,3 +1,15 @@
+/* Tonos derivados del color efectivo de la encuesta. */
+.form-public-page,
+.portal-form-preview-page {
+    --form-intro-text: oklch(from var(--form-color) clamp(0, (.60 - l) * 1000, 1) 0 0);
+    --form-accent: oklch(from var(--form-color) min(l, .50) c h);
+    --form-accent-hover: oklch(from var(--form-color) min(l * .88, .44) c h);
+    --form-text: color-mix(in srgb, var(--form-color) 28%, #24282e);
+    --form-muted: color-mix(in srgb, var(--form-color) 24%, #4f555e);
+    --form-border: color-mix(in srgb, var(--form-color) 19%, white);
+    --form-background: color-mix(in srgb, var(--form-color) 6%, white);
+}
+
 /* Identidad compartida por el formulario y su vista previa en el configurador. */
 .encuesta-marca__municipio {
     display: flex;

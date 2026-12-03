@@ -9,8 +9,8 @@
 
     <link rel="stylesheet" href="lib/bootstrap/css/bootstrap@5.3.0.min.css">
     <link rel="stylesheet" href="lib/bootstrap/css/bootstrap-icons.css">
-    <link rel="stylesheet" href="css/portal.css?v=participacion-original-20261119-<?= (int)@filemtime(dirname(__DIR__, 2) . '/css/portal.css') ?>">
-    <link rel="stylesheet" href="css/documentos.css?v=pou-v7-20261113-<?= (int)@filemtime(dirname(__DIR__, 2) . '/css/documentos.css') ?>">
+    <link rel="stylesheet" href="css/portal.css?v=tema-municipal-4-<?= (int)@filemtime(dirname(__DIR__, 2) . '/css/portal.css') ?>">
+    <link rel="stylesheet" href="css/documentos.css?v=tema-municipal-4-<?= (int)@filemtime(dirname(__DIR__, 2) . '/css/documentos.css') ?>">
     <link rel="stylesheet" href="css/tema-pou.css">
 </head>
 <?php
@@ -496,7 +496,7 @@ foreach ($botonesParticipacion as $boton) {
                                                 <?php endif; ?>
 
                                                 <?php if ($muestraFormulario): ?>
-                                                    <a href="<?= htmlspecialchars(urlEncuestaMunicipal($codMun, $boton['formulario_slug'], $modoPreview)) ?>"<?= $modoEditorPortal ? ' target="_blank" rel="noopener"' : '' ?>>
+                                                    <a data-participation-form-link href="<?= htmlspecialchars(urlEncuestaMunicipal($codMun, $boton['formulario_slug'], $modoPreview)) ?>"<?= $modoEditorPortal ? ' target="_blank" rel="noopener"' : '' ?>>
                                                         <i class="bi bi-pencil-square"></i>
                                                         <?= htmlspecialchars(trim($boton['formulario_texto_online'] ?? '') ?: 'Realizar encuesta online') ?>
                                                     </a>

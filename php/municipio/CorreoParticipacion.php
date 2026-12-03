@@ -11,6 +11,9 @@ require_once(__DIR__ . '/../../lib/PHPMailer/src/Exception.php');
 require_once(__DIR__ . '/../../lib/PHPMailer/src/PHPMailer.php');
 require_once(__DIR__ . '/../../lib/PHPMailer/src/SMTP.php');
 
+const NOMBRE_PORTAL_PARTICIPACION = 'POU';
+const COLOR_CORREO_PARTICIPACION = '#540000';
+
 /**
  * Convierte los booleanos devueltos por PostgreSQL.
  */
@@ -36,7 +39,7 @@ function crearCorreoParticipacionPOU()
 {
     $mail = new PHPMailer(true);
     $mail->CharSet = 'UTF-8';
-    $mail->ContentType = 'text/html; charset=UTF-8';
+    $mail->isHTML(true);
 
     // Server settings
     $mail->SMTPDebug = 0;
@@ -47,7 +50,7 @@ function crearCorreoParticipacionPOU()
     $mail->SMTPSecure = '';
     $mail->SMTPAutoTLS = false;
     $mail->Port = 25;
-    $mail->setFrom('idemap@malaga.es', 'POU');
+    $mail->setFrom('idemap@malaga.es', NOMBRE_PORTAL_PARTICIPACION);
 
     return $mail;
 }
@@ -109,18 +112,83 @@ function enviarCorreoParticipacion($mail, array $municipio)
     return $resultado;
 }
 
+function escaparTextoCorreoParticipacion(string $texto): string
+{
+    return htmlspecialchars($texto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+/**
+ * Tarjeta común del buzón y las encuestas. El bloque de contenido se prepara
+ * en cada envío, con todos sus datos ya escapados.
+ */
+function crearCuerpoHtmlCorreoParticipacion(string $seccion, string $titulo, string $municipio, string $contenidoHtml): string
+{
+    $portal = NOMBRE_PORTAL_PARTICIPACION;
+    $colorPortal = COLOR_CORREO_PARTICIPACION;
+    $seccionSegura = escaparTextoCorreoParticipacion($seccion);
+    $tituloSeguro = escaparTextoCorreoParticipacion($titulo);
+    $municipioSeguro = escaparTextoCorreoParticipacion($municipio);
+
+    return <<<HTML
+    <!doctype html>
+    <html lang="es">
+    <body style="margin:0;padding:16px;background-color:#f3f5f8;font-family:Arial,sans-serif;color:#26364a;">
+        <table role="presentation" align="center" width="100%" cellspacing="0" cellpadding="0"
+               style="max-width:620px;background-color:#ffffff;border:1px solid #dce2ea;">
+            <tr>
+                <td style="padding:24px;background-color:{$colorPortal};color:#ffffff;">
+                    <p style="margin:0 0 6px;font-size:14px;">{$seccionSegura}</p>
+                    <h1 style="margin:0;font-size:24px;line-height:1.3;">{$tituloSeguro}</h1>
+                </td>
+            </tr>
+            <tr>
+                <td style="padding:24px;font-size:16px;line-height:1.5;word-wrap:break-word;overflow-wrap:anywhere;">
+                    <p style="margin:0 0 18px;padding:12px;background-color:#f3f5f8;">
+                        <strong>Municipio:</strong> {$municipioSeguro}<br>
+                        <strong>Portal:</strong> {$portal}
+                    </p>
+                    {$contenidoHtml}
+                </td>
+            </tr>
+        </table>
+    </body>
+    </html>
+    HTML;
+}
+
 // El gestor recibe siempre el PDF. CorreoParticipacion usa la casilla del
 // paso Datos generales para decidir si envía también una copia al arquitecto.
 function enviarCorreoRespuestaFormulario(array $municipio, array $formulario, $referencia, $pdf)
 {
     $mail = crearCorreoParticipacionPOU();
     $mail->Timeout = 10;
-    $mail->Subject = 'Nueva respuesta de participación: ' . $formulario['titulo'];
-    $mail->Body = "Municipio: {$municipio['nombre']}\n"
-        . "Encuesta: {$formulario['titulo']}\n"
-        . "Referencia: {$referencia}\n\n"
-        . 'La respuesta completa se incluye en el PDF adjunto.';
-    $mail->addStringAttachment($pdf, 'participacion-' . $referencia . '.pdf', 'base64', 'application/pdf');
+    $nombreMunicipio = (string)$municipio['nombre'];
+    $portal = NOMBRE_PORTAL_PARTICIPACION;
+    $tituloEncuesta = (string)$formulario['titulo'];
+    $tituloCorreo = 'Nueva respuesta de participación';
+    $seccion = 'Encuesta online';
+    $nombreAdjunto = 'participacion-' . $referencia . '.pdf';
+    $aviso = 'La respuesta completa se incluye en el PDF adjunto.';
+
+    $encuestaSegura = escaparTextoCorreoParticipacion($tituloEncuesta);
+    $referenciaSegura = escaparTextoCorreoParticipacion((string)$referencia);
+    $adjuntoSeguro = escaparTextoCorreoParticipacion($nombreAdjunto);
+    $contenidoHtml = <<<HTML
+    <p style="margin:0 0 18px;">
+        <strong>Encuesta:</strong> {$encuestaSegura}<br>
+        <strong>Referencia:</strong> {$referenciaSegura}
+    </p>
+    <p style="margin:0;">{$aviso}</p>
+    <p style="margin:20px 0 0;"><strong>Archivo adjunto:</strong> {$adjuntoSeguro}</p>
+    HTML;
+
+    $mail->Subject = preg_replace('/[\r\n]+/', ' ', "$tituloCorreo: $tituloEncuesta");
+    $mail->Body = crearCuerpoHtmlCorreoParticipacion($seccion, $tituloCorreo, $nombreMunicipio, $contenidoHtml);
+    $mail->AltBody = "$tituloCorreo\n$seccion\n\n"
+        . "Municipio: $nombreMunicipio\nPortal: $portal\n\n"
+        . "Encuesta: $tituloEncuesta\nReferencia: $referencia\n\n"
+        . "$aviso\n\nArchivo adjunto: $nombreAdjunto";
+    $mail->addStringAttachment($pdf, $nombreAdjunto, 'base64', 'application/pdf');
 
     return enviarCorreoParticipacion($mail, $municipio);
 }

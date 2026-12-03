@@ -25,8 +25,8 @@ $municipio['escudo'] = obtenerEscudoMunicipio($codMun, $municipio['escudo'] ?? '
     <link rel="stylesheet" href="lib/bootstrap/css/bootstrap@5.3.0.min.css">
     <link rel="stylesheet" href="lib/bootstrap/css/bootstrap-icons.css">
     <link rel="stylesheet" href="css/selector-color.css?v=<?= (int)@filemtime(dirname(__DIR__, 2) . '/css/selector-color.css') ?>">
-    <link rel="stylesheet" href="css/configurador-portal.css?v=<?= (int)@filemtime(dirname(__DIR__, 2) . '/css/configurador-portal.css') ?>">
-    <link rel="stylesheet" href="css/formulario-cabecera.css?v=<?= filemtime(__DIR__ . '/../../css/formulario-cabecera.css') ?>">
+    <link rel="stylesheet" href="css/configurador-portal.css?v=tema-encuesta-5-<?= (int)@filemtime(dirname(__DIR__, 2) . '/css/configurador-portal.css') ?>">
+    <link rel="stylesheet" href="css/formulario-cabecera.css?v=tema-encuesta-5-<?= filemtime(__DIR__ . '/../../css/formulario-cabecera.css') ?>">
     <link rel="stylesheet" href="css/tema-pou.css">
 </head>
 <body class="portal-builder-page">
@@ -130,7 +130,9 @@ $municipio['escudo'] = obtenerEscudoMunicipio($codMun, $municipio['escudo'] ?? '
                     <iframe
                         id="iframeVistaPreviaPortal"
                         title="Vista previa del portal público"
-                        data-src="php/municipio/municipio.php?cod_mun=<?= urlencode($codMun) ?>&preview=1&editor=1">
+                        data-hoja-portal="css/portal.css?v=tema-municipal-4-<?= (int)@filemtime(dirname(__DIR__, 2) . '/css/portal.css') ?>"
+                        data-hoja-documentos="css/documentos.css?v=tema-municipal-4-<?= (int)@filemtime(dirname(__DIR__, 2) . '/css/documentos.css') ?>"
+                        data-src="php/municipio/municipio.php?cod_mun=<?= urlencode($codMun) ?>&preview=1&editor=1&tema=4">
                     </iframe>
                 </div>
             </div>
@@ -158,16 +160,16 @@ $municipio['escudo'] = obtenerEscudoMunicipio($codMun, $municipio['escudo'] ?? '
     <script src="js/login/verificacion_sesion.js?v=<?= (int)@filemtime(dirname(__DIR__, 2) . '/js/login/verificacion_sesion.js') ?>"></script>
     <script src="js/gestion/editorEnriquecido.js?v=<?= (int)@filemtime(dirname(__DIR__, 2) . '/js/gestion/editorEnriquecido.js') ?>"></script>
     <script src="js/gestion/configuradorColores.js?v=<?= (int)@filemtime(dirname(__DIR__, 2) . '/js/gestion/configuradorColores.js') ?>"></script>
-    <script src="js/gestion/configuradorPortal.js?v=<?= (int)@filemtime(dirname(__DIR__, 2) . '/js/gestion/configuradorPortal.js') ?>"></script>
+    <script src="js/gestion/configuradorPortal.js?v=tema-encuesta-5-<?= (int)@filemtime(dirname(__DIR__, 2) . '/js/gestion/configuradorPortal.js') ?>"></script>
     <script src="js/gestion/configuradorIconos.js?v=<?= (int)@filemtime(dirname(__DIR__, 2) . '/js/gestion/configuradorIconos.js') ?>"></script>
     <script src="js/gestion/configuradorContenidoPortal.js?v=<?= (int)@filemtime(dirname(__DIR__, 2) . '/js/gestion/configuradorContenidoPortal.js') ?>"></script>
     <script src="js/gestion/configuradorDatosPortal.js?v=<?= (int)@filemtime(dirname(__DIR__, 2) . '/js/gestion/configuradorDatosPortal.js') ?>"></script>
-    <script src="js/gestion/configuradorFormularios.js?v=<?= (int)@filemtime(dirname(__DIR__, 2) . '/js/gestion/configuradorFormularios.js') ?>"></script>
-    <script src="js/gestion/configuradorVistaPortal.js?v=<?= (int)@filemtime(dirname(__DIR__, 2) . '/js/gestion/configuradorVistaPortal.js') ?>"></script>
+    <script src="js/gestion/configuradorFormularios.js?v=tema-encuesta-5-<?= (int)@filemtime(dirname(__DIR__, 2) . '/js/gestion/configuradorFormularios.js') ?>"></script>
+    <script src="js/gestion/configuradorVistaPortal.js?v=tema-encuesta-5-<?= (int)@filemtime(dirname(__DIR__, 2) . '/js/gestion/configuradorVistaPortal.js') ?>"></script>
     <script src="js/municipios/formularioPublico.js?v=<?= filemtime(__DIR__ . '/../../js/municipios/formularioPublico.js') ?>"></script>
     <!-- El diseñador dibuja la encuesta y reutiliza sus datos al mover bloques. -->
     <script src="js/gestion/configuradorOrdenFormulario.js?v=<?= (int)@filemtime(dirname(__DIR__, 2) . '/js/gestion/configuradorOrdenFormulario.js') ?>"></script>
-    <script src="js/gestion/configuradorVistaFormulario.js?v=<?= (int)@filemtime(dirname(__DIR__, 2) . '/js/gestion/configuradorVistaFormulario.js') ?>"></script>
+    <script src="js/gestion/configuradorVistaFormulario.js?v=tema-encuesta-5-<?= (int)@filemtime(dirname(__DIR__, 2) . '/js/gestion/configuradorVistaFormulario.js') ?>"></script>
     <script src="js/gestion/configuradorBloquesPortal.js?v=<?= (int)@filemtime(dirname(__DIR__, 2) . '/js/gestion/configuradorBloquesPortal.js') ?>"></script>
 </body>
 </html>

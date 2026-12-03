@@ -36,7 +36,12 @@ try {
     $formularioModel = new FormularioDinamicoModel($conn);
     $formulario = $formularioModel->obtenerCompleto($formularioId, $codMun);
 
-    if (!$formulario || !$formularioModel->tieneBotonVisible($formulario)) {
+    if (!$formulario) {
+        throw new InvalidArgumentException('El formulario ya no está disponible.');
+    }
+
+    $configuracion = (new ConfiguracionVisualModel($conn))->obtenerPorMunicipio($codMun);
+    if (!$formularioModel->tieneBotonVisible($formulario, $configuracion)) {
         throw new InvalidArgumentException('El formulario ya no está disponible.');
     }
 
@@ -82,6 +87,7 @@ try {
     $referencia = $formularioModel->guardarRespuesta(
         $formulario, $respuestas, $_SERVER['REMOTE_ADDR'] ?? ''
     );
+    $formulario['color'] = resolverColorEncuesta($formulario['color'] ?? null, $configuracion['color_primario'] ?? null);
     $pdf = crearJustificanteEncuesta($formulario, $municipio, $respuestas, $referencia);
     $conn->commit();
 

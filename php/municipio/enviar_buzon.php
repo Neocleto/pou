@@ -71,20 +71,17 @@ try {
     }
 
     // La cabecera identifica el portal y el municipio en la bandeja del gestor.
-    $portal = 'POU';
-    $colorPortal = '#540000';
+    $portal = NOMBRE_PORTAL_PARTICIPACION;
     $nombreMunicipio = trim((string)($municipio['nombre'] ?? ''));
     if ($nombreMunicipio === '') {
         $nombreMunicipio = 'Municipio ' . $codigo;
     }
 
-    $municipioSeguro = htmlspecialchars($nombreMunicipio, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $asuntoSeguro = htmlspecialchars($asunto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $mensajeSeguro = nl2br(htmlspecialchars($mensaje, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+    $asuntoSeguro = escaparTextoCorreoParticipacion($asunto);
+    $mensajeSeguro = nl2br(escaparTextoCorreoParticipacion($mensaje));
 
     $correo = crearCorreoParticipacionPOU();
     $correo->Timeout = 10;
-    $correo->isHTML(true);
     // Las cabeceras de correo deben quedar en una sola línea.
     $asuntoCorreo = "[$portal · $nombreMunicipio] Buzón de participación: $asunto";
     $correo->Subject = preg_replace('/[\r\n]+/', ' ', $asuntoCorreo);
@@ -94,39 +91,21 @@ try {
     $adjuntoTexto = '';
     if ($rutaTemporal !== '') {
         $correo->addAttachment($rutaTemporal, $nombreAdjunto);
-        $nombreAdjuntoSeguro = htmlspecialchars($nombreAdjunto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $nombreAdjuntoSeguro = escaparTextoCorreoParticipacion($nombreAdjunto);
         $adjuntoHtml = '<p style="margin:20px 0 0;"><strong>Archivo adjunto:</strong> ' . $nombreAdjuntoSeguro . '</p>';
         $adjuntoTexto = "\n\nArchivo adjunto: $nombreAdjunto";
     }
 
-    $correo->Body = <<<HTML
-    <!doctype html>
-    <html lang="es">
-    <body style="margin:0;padding:16px;background-color:#f3f5f8;font-family:Arial,sans-serif;color:#26364a;">
-        <table role="presentation" align="center" width="100%" cellspacing="0" cellpadding="0"
-               style="max-width:620px;background-color:#ffffff;border:1px solid #dce2ea;">
-            <tr>
-                <td style="padding:24px;background-color:{$colorPortal};color:#ffffff;">
-                    <p style="margin:0 0 6px;font-size:14px;">Buzón de participación</p>
-                    <h1 style="margin:0;font-size:24px;line-height:1.3;">Nueva aportación ciudadana</h1>
-                </td>
-            </tr>
-            <tr>
-                <td style="padding:24px;font-size:16px;line-height:1.5;word-wrap:break-word;overflow-wrap:anywhere;">
-                    <p style="margin:0 0 18px;padding:12px;background-color:#f3f5f8;">
-                        <strong>Municipio:</strong> {$municipioSeguro}<br>
-                        <strong>Portal:</strong> {$portal}
-                    </p>
-                    <p style="margin:0 0 18px;"><strong>Asunto:</strong> {$asuntoSeguro}</p>
-                    <h2 style="margin:0 0 6px;font-size:16px;color:{$colorPortal};">Mensaje</h2>
-                    <div>{$mensajeSeguro}</div>
-                    {$adjuntoHtml}
-                </td>
-            </tr>
-        </table>
-    </body>
-    </html>
+    $colorPortal = COLOR_CORREO_PARTICIPACION;
+    $contenidoHtml = <<<HTML
+    <p style="margin:0 0 18px;"><strong>Asunto:</strong> {$asuntoSeguro}</p>
+    <h2 style="margin:0 0 6px;font-size:16px;color:{$colorPortal};">Mensaje</h2>
+    <div>{$mensajeSeguro}</div>
+    {$adjuntoHtml}
     HTML;
+    $correo->Body = crearCuerpoHtmlCorreoParticipacion(
+        'Buzón de participación', 'Nueva aportación ciudadana', $nombreMunicipio, $contenidoHtml
+    );
     $correo->AltBody = "Nueva aportación ciudadana\nBuzón de participación\n\n"
         . "Municipio: $nombreMunicipio\nPortal: $portal\n\n"
         . "Asunto: $asunto\n\nMensaje:\n$mensaje"

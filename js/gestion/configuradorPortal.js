@@ -104,6 +104,10 @@ function configurarEventosGenerales() {
     });
 
     iframe.addEventListener('load', function () {
+        const documento = iframe.contentDocument;
+        if (documento?.body?.classList.contains('portal-page')) {
+            actualizarHojasVistaPrevia(documento, iframe);
+        }
         aplicarCambiosEnVistaPrevia();
         if (iframe.dataset.panelPendiente) {
             navegarVistaPreviaHastaPanel(iframe.dataset.panelPendiente);
@@ -660,17 +664,17 @@ function ejecutarAccionPanel(boton) {
 function actualizarCampoPortal(ruta, valor) {
     if (ruta.startsWith('configuracion.')) {
         if (obtenerValorRuta(estadoPortal, ruta) === valor) return;
-        const colorAnterior = estadoPortal.configuracion.color_primario;
+        const colorAnterior = estadoPortal.configuracion.color_primario.toLowerCase();
         establecerValorRuta(estadoPortal, ruta, valor);
         if (ruta === 'configuracion.color_primario') {
             // Se actualizan únicamente los elementos que seguían al color global.
             // Una sección con color propio conserva su elección.
             ['color_secundario', 'color_participacion', 'color_documentos', 'color_noticias', 'color_buzon'].forEach(function (campo) {
-                if (estadoPortal.configuracion[campo] === colorAnterior) estadoPortal.configuracion[campo] = valor;
+                if (estadoPortal.configuracion[campo]?.toLowerCase() === colorAnterior) estadoPortal.configuracion[campo] = valor;
             });
             [estadoPortal.secciones, estadoPortal.accesos, estadoPortal.botonesParticipacion].forEach(function (lista) {
                 lista.forEach(function (item) {
-                    if (item.color === colorAnterior) item.color = valor;
+                    if (item.color?.toLowerCase() === colorAnterior) item.color = valor;
                 });
             });
             document.body.style.setProperty('--pou-editor-primary', valor);
@@ -1620,5 +1624,7 @@ function esEncuestaVinculable(formulario) {
 // El configurador siempre abre la encuesta como prueba, también si el municipio no está publicado.
 function obtenerUrlPruebaEncuesta(slug) {
     const parametros = new URLSearchParams({cod_mun: estadoPortal.codMun, slug, preview: '1'});
+    const color = estadoPortal.configuracion.color_primario;
+    if (esColorPortal(color)) parametros.set('color_portal', color);
     return obtenerRutaProyecto('php/municipio/formulario.php?' + parametros.toString());
 }

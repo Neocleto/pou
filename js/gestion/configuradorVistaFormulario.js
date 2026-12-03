@@ -150,7 +150,7 @@ function renderizarLienzoFormulario() {
 
     const formulario = estadoPortal.formularioActual;
     const online = formulario.modalidad !== 'pdf';
-    const color = esColorPortal(formulario.color) ? formulario.color : estadoPortal.configuracion.color_primario;
+    const color = obtenerColorEncuesta(formulario);
 
     // En un formulario nuevo reutilizamos la cabecera de la prueba.
     const mostrarCabecera = probandoFormulario || formularioDesdeCero;
@@ -231,7 +231,7 @@ function renderizarVistaEnDirectoFormulario() {
     if (!vista) return;
 
     const formulario = estadoPortal.formularioActual;
-    const color = esColorPortal(formulario.color) ? formulario.color : estadoPortal.configuracion.color_primario;
+    const color = obtenerColorEncuesta(formulario);
     const posicion = vista.scrollTop;
     vista.innerHTML = `
         <div class="portal-form-preview-page" style="--form-preview-color:${escaparHtml(color)}">

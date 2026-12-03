@@ -54,6 +54,23 @@ function aplicarCambiosEnVistaPrevia() {
     if (modal && documentos) modal.style.setProperty('--pou-documents', documentos.color);
 }
 
+/** Actualiza las hojas de la vista previa si el navegador recuperó HTML anterior. */
+function actualizarHojasVistaPrevia(documento, iframe) {
+    for (const [archivo, ruta] of [
+        ['portal.css', iframe.dataset.hojaPortal],
+        ['documentos.css', iframe.dataset.hojaDocumentos]
+    ]) {
+        const enlace = Array.from(documento.head.querySelectorAll('link[rel="stylesheet"]'))
+            .find(function (link) {
+                return new URL(link.href).pathname.endsWith('/css/' + archivo);
+            });
+        if (enlace && ruta) {
+            const urlActual = new URL(ruta, document.baseURI).href;
+            if (enlace.href !== urlActual) enlace.href = urlActual;
+        }
+    }
+}
+
 /**
  * Actualiza los textos editables y los datos basicos dentro del iframe.
  */
@@ -319,6 +336,12 @@ function actualizarBotonesParticipacionVistaPrevia(documento) {
         }
 
         elemento.style.setProperty('--resource-color', boton.color || estadoPortal.configuracion.color_primario);
+        const enlaceEncuesta = elemento.querySelector('[data-participation-form-link], a[href*="/municipio/formulario.php?"]');
+        if (enlaceEncuesta) {
+            const slug = new URL(enlaceEncuesta.href).searchParams.get('slug');
+            if (slug) enlaceEncuesta.setAttribute('href', obtenerUrlPruebaEncuesta(slug));
+        }
+
         const visible = boton.documento_pendiente || boton.visible !== false;
         elemento.style.display = visible ? '' : 'none';
         elemento.dataset.resourceVisible = visible ? '1' : '0';
